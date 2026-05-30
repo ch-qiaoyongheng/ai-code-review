@@ -49,8 +49,9 @@ export const startReview = (data) => {
  */
 export const getReviewStatus = (taskId) => {
   return request({
-    url: `/review/status/${taskId}`,
-    method: 'get'
+    url: '/review/status',
+    method: 'post',
+    data: { taskId }
   })
 }
 
@@ -61,8 +62,9 @@ export const getReviewStatus = (taskId) => {
  */
 export const getReviewResult = (taskId) => {
   return request({
-    url: `/review/result/${taskId}`,
-    method: 'get'
+    url: '/review/result',
+    method: 'post',
+    data: { taskId }
   })
 }
 

@@ -49,9 +49,12 @@ const formatTime = (dateStr) => {
 }
 
 // 选择 PR
-const selectPR = (pr) => {
+const selectPR = async (pr) => {
   reviewStore.prNumber = pr.number
   reviewStore.saveConfig()
+
+  // 检查是否有历史审查记录，如果有则自动加载
+  await reviewStore.checkAndLoadHistory()
 }
 
 // 刷新 PR 列表

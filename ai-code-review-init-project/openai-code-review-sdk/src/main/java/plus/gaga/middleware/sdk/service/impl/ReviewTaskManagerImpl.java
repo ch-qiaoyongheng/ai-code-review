@@ -44,6 +44,7 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                 // 执行分析
                 HierarchicalAnalyzer.LayeredAnalysisResult result = analyzer.analyzeSmart(context);
 
+                task.setContext(context);
                 task.setResult(result);
                 task.setStatus(TaskStatus.COMPLETED);
                 task.setEndTime(System.currentTimeMillis());

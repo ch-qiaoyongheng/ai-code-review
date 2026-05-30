@@ -1,0 +1,24 @@
+package plus.gaga.middleware.sdk.service;
+
+import java.util.Map;
+
+/**
+ * 审查服务接口
+ */
+public interface ReviewService {
+
+    /**
+     * 提交审查任务
+     * @param repoUrl 仓库地址
+     * @param prNumber PR 编号
+     * @return 任务 ID
+     */
+    String startReview(String repoUrl, int prNumber);
+
+    /**
+     * 获取审查结果
+     * @param taskId 任务 ID
+     * @return 审查结果（summary、risks、suggestions）
+     */
+    Map<String, Object> getReviewResult(String taskId);
+}

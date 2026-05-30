@@ -1,0 +1,300 @@
+package plus.gaga.middleware.sdk.service.impl;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
+import plus.gaga.middleware.sdk.analyzer.model.ChangeSummary;
+import plus.gaga.middleware.sdk.analyzer.model.CodeAnalysisResult;
+import plus.gaga.middleware.sdk.analyzer.model.ReviewSuggestion;
+import plus.gaga.middleware.sdk.analyzer.model.RiskItem;
+import plus.gaga.middleware.sdk.context.ContextCollector;
+import plus.gaga.middleware.sdk.context.FileContext;
+import plus.gaga.middleware.sdk.github.GitHubApiClient;
+import plus.gaga.middleware.sdk.service.ReviewService;
+import plus.gaga.middleware.sdk.service.ReviewTaskManager;
+
+import java.util.*;
+
+@Service
+public class ReviewServiceImpl implements ReviewService {
+
+    private final ReviewTaskManager taskManager;
+
+    @Value("${review.zhipu-api-key:}")
+    private String zhipuApiKey;
+
+    @Value("${review.code-token:}")
+    private String codeToken;
+
+    public ReviewServiceImpl(ReviewTaskManager taskManager) {
+        this.taskManager = taskManager;
+    }
+
+    @Override
+    public String startReview(String repoUrl, int prNumber) {
+        // 解析仓库地址
+        String[] parts = parseRepoUrl(repoUrl);
+        String owner = parts[0];
+        String repo = parts[1];
+
+        // 创建分析组件
+        GitHubApiClient gitHubClient = new GitHubApiClient(codeToken);
+        ContextCollector contextCollector = new ContextCollector(gitHubClient, owner, repo, prNumber);
+        HierarchicalAnalyzer analyzer = new HierarchicalAnalyzer(zhipuApiKey);
+
+        // 提交任务
+        return taskManager.submitTask(owner, repo, prNumber, contextCollector, analyzer);
+    }
+
+    @Override
+    public Map<String, Object> getReviewResult(String taskId) {
+        ReviewTaskManager.ReviewTask task = taskManager.getTask(taskId);
+        if (task == null) {
+            throw new RuntimeException("任务不存在: " + taskId);
+        }
+
+        if (task.getStatus() != ReviewTaskManager.TaskStatus.COMPLETED) {
+            throw new RuntimeException("任务未完成，当前状态: " + task.getStatus());
+        }
+
+        HierarchicalAnalyzer.LayeredAnalysisResult result = task.getResult();
+        if (result == null) {
+            throw new RuntimeException("任务结果为空");
+        }
+
+        return convertToFrontendFormat(result, task.getContext());
+    }
+
+    /**
+     * 将 LayeredAnalysisResult 转换为前端期望的格式
+     */
+    private Map<String, Object> convertToFrontendFormat(HierarchicalAnalyzer.LayeredAnalysisResult result, ContextCollector.FullContext context) {
+        Map<String, Object> frontendResult = new LinkedHashMap<>();
+
+        // 获取全局分析结果
+        CodeAnalysisResult globalResult = result.getGlobalResult();
+
+        // 1. 构建 summary
+        Map<String, Object> summary = buildSummary(result, context);
+        frontendResult.put("summary", summary);
+
+        // 2. 构建 risks
+        List<Map<String, Object>> risks = buildRisks(result);
+        frontendResult.put("risks", risks);
+
+        // 3. 构建 suggestions
+        List<Map<String, Object>> suggestions = buildSuggestions(result);
+        frontendResult.put("suggestions", suggestions);
+
+        return frontendResult;
+    }
+
+    /**
+     * 构建变更总结
+     */
+    private Map<String, Object> buildSummary(HierarchicalAnalyzer.LayeredAnalysisResult result, ContextCollector.FullContext context) {
+        Map<String, Object> summary = new LinkedHashMap<>();
+        CodeAnalysisResult globalResult = result.getGlobalResult();
+
+        // PR 基本信息
+        Map<String, Object> prInfo = new LinkedHashMap<>();
+        if (globalResult != null) {
+            prInfo.put("title", globalResult.getPrTitle());
+            prInfo.put("author", globalResult.getPrAuthor());
+            prInfo.put("url", globalResult.getPrUrl());
+        }
+
+        // 从 context 中获取 PR 创建时间
+        if (context != null && context.getPrInfo() != null) {
+            prInfo.put("createdAt", context.getPrInfo().getCreatedAt());
+            prInfo.put("number", context.getPrInfo().getNumber());
+        }
+
+        // 从 context 中计算统计数据
+        int filesChanged = 0;
+        int additions = 0;
+        int deletions = 0;
+
+        if (context != null && context.getFileContexts() != null) {
+            filesChanged = context.getFileContexts().size();
+            for (FileContext fc : context.getFileContexts()) {
+                additions += fc.getAdditions();
+                deletions += fc.getDeletions();
+            }
+        } else if (result.getFileResults() != null) {
+            filesChanged = result.getFileResults().size();
+        }
+
+        prInfo.put("filesChanged", filesChanged);
+        prInfo.put("additions", additions);
+        prInfo.put("deletions", deletions);
+
+        summary.put("prInfo", prInfo);
+
+        // 变更摘要文本
+        StringBuilder summaryText = new StringBuilder();
+        if (globalResult != null && globalResult.getChangeSummary() != null) {
+            ChangeSummary cs = globalResult.getChangeSummary();
+            if (cs.getSummary() != null) {
+                summaryText.append("## 变更总结\n\n").append(cs.getSummary()).append("\n\n");
+            }
+            if (cs.getPurpose() != null) {
+                summaryText.append("### 变更目的\n\n").append(cs.getPurpose()).append("\n\n");
+            }
+            if (cs.getImpact() != null) {
+                summaryText.append("### 影响范围\n\n").append(cs.getImpact()).append("\n\n");
+            }
+            if (cs.getChangeType() != null) {
+                summaryText.append("### 变更类型\n\n`").append(cs.getChangeType()).append("`\n\n");
+            }
+        }
+        summary.put("summary", summaryText.toString());
+
+        // 文件变更列表
+        List<Map<String, Object>> fileChanges = new ArrayList<>();
+        if (globalResult != null && globalResult.getChangeSummary() != null
+                && globalResult.getChangeSummary().getFileChanges() != null) {
+            for (ChangeSummary.FileChange fc : globalResult.getChangeSummary().getFileChanges()) {
+                Map<String, Object> file = new LinkedHashMap<>();
+                file.put("path", fc.getFilename());
+                file.put("module", fc.getModule());
+                file.put("description", fc.getDescription());
+                file.put("status", "modified");
+                fileChanges.add(file);
+            }
+        }
+        summary.put("fileChanges", fileChanges);
+
+        return summary;
+    }
+
+    /**
+     * 构建风险列表
+     */
+    private List<Map<String, Object>> buildRisks(HierarchicalAnalyzer.LayeredAnalysisResult result) {
+        List<Map<String, Object>> risks = new ArrayList<>();
+
+        // 收集所有风险项
+        List<RiskItem> allRisks = new ArrayList<>();
+
+        // 全局风险
+        if (result.getGlobalResult() != null && result.getGlobalResult().getRisks() != null) {
+            allRisks.addAll(result.getGlobalResult().getRisks());
+        }
+
+        // 文件级别风险
+        if (result.getFileResults() != null) {
+            for (HierarchicalAnalyzer.FileAnalysisResult far : result.getFileResults()) {
+                if (far.getResult() != null && far.getResult().getRisks() != null) {
+                    allRisks.addAll(far.getResult().getRisks());
+                }
+            }
+        }
+
+        // 模块级别风险
+        if (result.getModuleResults() != null) {
+            for (HierarchicalAnalyzer.ModuleAnalysisResult mar : result.getModuleResults()) {
+                if (mar.getResult() != null && mar.getResult().getRisks() != null) {
+                    allRisks.addAll(mar.getResult().getRisks());
+                }
+            }
+        }
+
+        // 转换为前端格式
+        for (RiskItem risk : allRisks) {
+            Map<String, Object> riskMap = new LinkedHashMap<>();
+            riskMap.put("level", risk.getLevel());
+            riskMap.put("title", risk.getType());
+            riskMap.put("description", risk.getDescription());
+            riskMap.put("location", buildLocation(risk.getFilename(), risk.getModule(), risk.getLocation()));
+            riskMap.put("impact", risk.getModule());
+            riskMap.put("suggestion", risk.getSuggestion());
+            risks.add(riskMap);
+        }
+
+        return risks;
+    }
+
+    /**
+     * 构建建议列表
+     */
+    private List<Map<String, Object>> buildSuggestions(HierarchicalAnalyzer.LayeredAnalysisResult result) {
+        List<Map<String, Object>> suggestions = new ArrayList<>();
+
+        // 收集所有建议
+        List<ReviewSuggestion> allSuggestions = new ArrayList<>();
+
+        // 全局建议
+        if (result.getGlobalResult() != null && result.getGlobalResult().getSuggestions() != null) {
+            allSuggestions.addAll(result.getGlobalResult().getSuggestions());
+        }
+
+        // 文件级别建议
+        if (result.getFileResults() != null) {
+            for (HierarchicalAnalyzer.FileAnalysisResult far : result.getFileResults()) {
+                if (far.getResult() != null && far.getResult().getSuggestions() != null) {
+                    allSuggestions.addAll(far.getResult().getSuggestions());
+                }
+            }
+        }
+
+        // 模块级别建议
+        if (result.getModuleResults() != null) {
+            for (HierarchicalAnalyzer.ModuleAnalysisResult mar : result.getModuleResults()) {
+                if (mar.getResult() != null && mar.getResult().getSuggestions() != null) {
+                    allSuggestions.addAll(mar.getResult().getSuggestions());
+                }
+            }
+        }
+
+        // 转换为前端格式
+        for (ReviewSuggestion suggestion : allSuggestions) {
+            Map<String, Object> suggestionMap = new LinkedHashMap<>();
+            suggestionMap.put("priority", suggestion.getPriority());
+            suggestionMap.put("category", suggestion.getCategory());
+            suggestionMap.put("title", suggestion.getCategory());
+            suggestionMap.put("description", suggestion.getContent());
+            suggestionMap.put("file", suggestion.getFilename());
+            suggestionMap.put("location", buildLocation(suggestion.getFilename(), suggestion.getModule(), suggestion.getLocation()));
+            suggestionMap.put("suggestion", suggestion.getContent());
+            suggestions.add(suggestionMap);
+        }
+
+        return suggestions;
+    }
+
+    /**
+     * 构建位置信息
+     */
+    private String buildLocation(String filename, String module, String location) {
+        StringBuilder sb = new StringBuilder();
+        if (filename != null && !filename.isEmpty()) {
+            sb.append(filename);
+        }
+        if (module != null && !module.isEmpty()) {
+            if (sb.length() > 0) sb.append(" > ");
+            sb.append(module);
+        }
+        if (location != null && !location.isEmpty()) {
+            if (sb.length() > 0) sb.append(" - ");
+            sb.append(location);
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 解析仓库 URL，返回 [owner, repo]
+     */
+    private String[] parseRepoUrl(String repoUrl) {
+        if (repoUrl == null || repoUrl.isEmpty()) {
+            throw new IllegalArgumentException("仓库地址不能为空");
+        }
+        // 支持多种格式
+        String url = repoUrl.replace(".git", "").trim();
+        String[] parts = url.split("/");
+        if (parts.length < 2) {
+            throw new IllegalArgumentException("无效的 GitHub 仓库地址: " + repoUrl);
+        }
+        return new String[]{parts[parts.length - 2], parts[parts.length - 1]};
+    }
+}
