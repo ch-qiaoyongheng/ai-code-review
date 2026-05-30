@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { getPullRequests, startReview, getReviewStatus, getReviewResult } from '@/api'
+import { getPullRequests, getPRDetails, startReview, getReviewStatus, getReviewResult } from '@/api'
 import { setStorage, getStorage, saveHistory, getHistory } from '@/utils/storage'
 
 export const useReviewStore = defineStore('review', () => {
@@ -49,6 +49,36 @@ export const useReviewStore = defineStore('review', () => {
     }
   }
 
+  // 检查 PR 是否有历史审查记录
+  const checkAndLoadHistory = async () => {
+    if (!repoUrl.value || !prNumber.value) return false
+
+    // 查找该 PR 的历史审查记录（最新的已完成的）
+    const historyList = getHistory('reviewHistory')
+    const prHistory = historyList.find(
+      (item) => item.repoUrl === repoUrl.value &&
+                item.prNumber === prNumber.value &&
+                item.status === 'completed'
+    )
+
+    if (prHistory) {
+      // 有历史记录，加载结果
+      taskId.value = prHistory.id
+      try {
+        const resultData = await getReviewResult(prHistory.id)
+        if (resultData.code === 200) {
+          reviewResult.value = resultData.data
+          reviewStatus.value = 'completed'
+          return true
+        }
+      } catch (err) {
+        console.log('加载历史结果失败，将重新审查')
+      }
+    }
+
+    return false
+  }
+
   // 开始审查
   const startReviewProcess = async () => {
     if (!repoUrl.value || !prNumber.value) {
@@ -56,6 +86,11 @@ export const useReviewStore = defineStore('review', () => {
       return
     }
 
+    // 先检查是否有历史记录
+    const hasHistory = await checkAndLoadHistory()
+    if (hasHistory) return
+
+    // 没有历史记录，开始新的审查
     loading.value = true
     error.value = null
     reviewStatus.value = 'pending'
@@ -100,40 +135,31 @@ export const useReviewStore = defineStore('review', () => {
     const poll = async () => {
       try {
         const statusResult = await getReviewStatus(taskId.value)
-        reviewStatus.value = statusResult.data.status
-        progress.value = statusResult.data.progress || 0
-        currentFile.value = statusResult.data.currentFile || ''
+        const taskData = statusResult.data
 
-        if (statusResult.data.status === 'completed') {
+        if (!taskData) {
+          error.value = statusResult.message || '任务不存在'
+          loading.value = false
+          return
+        }
+
+        reviewStatus.value = taskData.status?.toLowerCase() || 'running'
+        progress.value = calculateProgress(taskData)
+
+        if (taskData.status === 'COMPLETED') {
           // 获取审查结果
           const resultData = await getReviewResult(taskId.value)
           reviewResult.value = resultData.data
           loading.value = false
 
           // 更新历史记录状态
-          const historyList = getHistory('reviewHistory')
-          const updatedHistory = historyList.map((item) => {
-            if (item.id === taskId.value) {
-              return { ...item, status: 'completed', endTime: Date.now() }
-            }
-            return item
-          })
-          setStorage('reviewHistory', updatedHistory)
-          history.value = updatedHistory
-        } else if (statusResult.data.status === 'failed') {
-          error.value = statusResult.data.error || '审查失败'
+          updateHistoryStatus(taskId.value, 'completed')
+        } else if (taskData.status === 'FAILED') {
+          error.value = taskData.error || '审查失败'
           loading.value = false
 
           // 更新历史记录状态
-          const historyList = getHistory('reviewHistory')
-          const updatedHistory = historyList.map((item) => {
-            if (item.id === taskId.value) {
-              return { ...item, status: 'failed', endTime: Date.now() }
-            }
-            return item
-          })
-          setStorage('reviewHistory', updatedHistory)
-          history.value = updatedHistory
+          updateHistoryStatus(taskId.value, 'failed')
         } else {
           // 继续轮询
           setTimeout(poll, 2000)
@@ -145,6 +171,27 @@ export const useReviewStore = defineStore('review', () => {
     }
 
     poll()
+  }
+
+  // 计算进度
+  const calculateProgress = (task) => {
+    if (task.status === 'COMPLETED') return 100
+    if (task.status === 'FAILED') return 0
+    if (task.status === 'RUNNING') return 50
+    return 10
+  }
+
+  // 更新历史记录状态
+  const updateHistoryStatus = (taskId, status) => {
+    const historyList = getHistory('reviewHistory')
+    const updatedHistory = historyList.map((item) => {
+      if (item.id === taskId) {
+        return { ...item, status, endTime: Date.now() }
+      }
+      return item
+    })
+    setStorage('reviewHistory', updatedHistory)
+    history.value = updatedHistory
   }
 
   // 从历史记录加载结果
@@ -203,6 +250,7 @@ export const useReviewStore = defineStore('review', () => {
     saveConfig,
     loadPullRequests,
     startReviewProcess,
+    checkAndLoadHistory,
     loadFromHistory,
     reset,
     clearHistory

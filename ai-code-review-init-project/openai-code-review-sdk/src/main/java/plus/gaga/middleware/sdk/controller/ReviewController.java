@@ -7,18 +7,19 @@ import org.springframework.web.bind.annotation.*;
 import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
 import plus.gaga.middleware.sdk.context.ContextCollector;
 import plus.gaga.middleware.sdk.github.GitHubApiClient;
+import plus.gaga.middleware.sdk.service.ReviewService;
 import plus.gaga.middleware.sdk.service.ReviewTaskManager;
 
 import javax.servlet.http.HttpServletRequest;
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
 @RestController
 public class ReviewController {
 
     private final ReviewTaskManager taskManager;
+    private final ReviewService reviewService;
 
     @Value("${review.zhipu-api-key:}")
     private String zhipuApiKey;
@@ -26,8 +27,9 @@ public class ReviewController {
     @Value("${review.code-token:}")
     private String codeToken;
 
-    public ReviewController(ReviewTaskManager taskManager) {
+    public ReviewController(ReviewTaskManager taskManager, ReviewService reviewService) {
         this.taskManager = taskManager;
+        this.reviewService = reviewService;
     }
 
     /**
@@ -85,6 +87,77 @@ public class ReviewController {
             return result;
         }
         result.put("task", task);
+        return result;
+    }
+
+    /**
+     * 查询审查任务状态
+     */
+    @PostMapping("/api/review/status")
+    public Map<String, Object> getReviewStatus(@RequestBody Map<String, String> body) {
+        String taskId = body.get("taskId");
+        Map<String, Object> result = new HashMap<>();
+        try {
+            ReviewTaskManager.ReviewTask task = taskManager.getTask(taskId);
+            if (task == null) {
+                result.put("code", 404);
+                result.put("message", "任务不存在");
+                return result;
+            }
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("taskId", task.getTaskId());
+            data.put("status", task.getStatus().name());
+            data.put("startTime", task.getStartTime());
+            data.put("endTime", task.getEndTime());
+            data.put("duration", task.getDuration());
+            if (task.getErrorMessage() != null) {
+                data.put("error", task.getErrorMessage());
+            }
+            result.put("code", 200);
+            result.put("data", data);
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("message", e.getMessage());
+        }
+        return result;
+    }
+
+    /**
+     * 提交审查任务
+     */
+    @PostMapping("/api/review/start")
+    public Map<String, Object> startReview(@RequestBody Map<String, Object> body) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            String repoUrl = (String) body.get("repoUrl");
+            int prNumber = (int) body.get("prNumber");
+
+            String taskId = reviewService.startReview(repoUrl, prNumber);
+
+            result.put("code", 200);
+            result.put("data", Collections.singletonMap("taskId", taskId));
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("message", e.getMessage());
+        }
+        return result;
+    }
+
+    /**
+     * 获取审查结果
+     */
+    @PostMapping("/api/review/result")
+    public Map<String, Object> getReviewResult(@RequestBody Map<String, String> body) {
+        String taskId = body.get("taskId");
+        Map<String, Object> result = new HashMap<>();
+        try {
+            Map<String, Object> reviewResult = reviewService.getReviewResult(taskId);
+            result.put("code", 200);
+            result.put("data", reviewResult);
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("message", e.getMessage());
+        }
         return result;
     }
 

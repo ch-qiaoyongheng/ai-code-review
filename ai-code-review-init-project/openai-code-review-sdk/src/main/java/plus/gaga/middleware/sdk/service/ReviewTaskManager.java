@@ -49,6 +49,7 @@ public interface ReviewTaskManager {
         private int prNumber;
         private TaskStatus status;
         private HierarchicalAnalyzer.LayeredAnalysisResult result;
+        private ContextCollector.FullContext context;
         private String logUrl;
         private String errorMessage;
         private long startTime;
@@ -91,6 +92,14 @@ public interface ReviewTaskManager {
 
         public void setResult(HierarchicalAnalyzer.LayeredAnalysisResult result) {
             this.result = result;
+        }
+
+        public ContextCollector.FullContext getContext() {
+            return context;
+        }
+
+        public void setContext(ContextCollector.FullContext context) {
+            this.context = context;
         }
 
         public String getErrorMessage() {

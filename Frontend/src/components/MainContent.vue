@@ -263,6 +263,7 @@ watch(
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  padding-left: $spacing-lg;
 }
 
 .tab-label {
