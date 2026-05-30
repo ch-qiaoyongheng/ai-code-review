@@ -1,0 +1,6 @@
+server:
+  port: 8080
+
+review:
+  code-token: ${CODE_TOKEN:}
+  zhipu-api-key: ${ZHIPU_API_KEY_SECRET:}
