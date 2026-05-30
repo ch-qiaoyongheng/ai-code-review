@@ -2,12 +2,15 @@
 import { ref, computed, h } from 'vue'
 import {
   NMenu,
-  NIcon
+  NIcon,
+  NButton,
+  NTooltip
 } from 'naive-ui'
 import {
   SettingsOutline,
   GitPullRequestOutline,
-  CodeSlashOutline
+  CodeSlashOutline,
+  ArrowBackOutline
 } from '@vicons/ionicons5'
 import { useReviewStore } from '@/stores/review'
 import PRList from './PRList.vue'
@@ -50,16 +53,20 @@ const backToWelcome = () => {
   <div class="left-sidebar">
     <!-- 头部 -->
     <div class="sidebar-header">
-      <div class="logo" v-if="!collapsed" @click="backToWelcome">
+      <NTooltip trigger="hover" placement="right">
+        <template #trigger>
+          <NButton quaternary circle size="small" @click="backToWelcome" class="back-btn">
+            <template #icon>
+              <NIcon size="18"><ArrowBackOutline /></NIcon>
+            </template>
+          </NButton>
+        </template>
+        返回首页
+      </NTooltip>
+      <div class="logo" v-if="!collapsed">
         <CodeSlashOutline class="logo-icon" />
         <span class="logo-text">AI Code Review</span>
       </div>
-      <NTooltip v-else trigger="hover" placement="right">
-        <template #trigger>
-          <CodeSlashOutline class="logo-icon-collapsed" @click="backToWelcome" />
-        </template>
-        AI Code Review
-      </NTooltip>
     </div>
 
     <!-- 菜单 -->
@@ -103,13 +110,21 @@ const backToWelcome = () => {
 }
 
 .sidebar-header {
-  padding: $spacing-lg;
+  padding: $spacing-sm $spacing-lg;
   border-bottom: 1px solid $border-primary;
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: $spacing-sm;
   min-height: 56px;
-  cursor: pointer;
+}
+
+.back-btn {
+  flex-shrink: 0;
+  color: $text-secondary;
+
+  &:hover {
+    color: $color-primary;
+  }
 }
 
 .logo {
@@ -119,11 +134,6 @@ const backToWelcome = () => {
 }
 
 .logo-icon {
-  font-size: 24px;
-  color: $color-primary;
-}
-
-.logo-icon-collapsed {
   font-size: 24px;
   color: $color-primary;
 }

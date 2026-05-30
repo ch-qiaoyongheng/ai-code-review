@@ -37,6 +37,21 @@ public class GitHubApiClient {
     }
 
     /**
+     * 获取仓库的 PR 列表
+     */
+    public List<PullRequestInfo> listPullRequests(String owner, String repo, String state, int page, int perPage) throws Exception {
+        String urlStr = String.format("%s/repos/%s/%s/pulls?state=%s&page=%d&per_page=%d",
+                API_BASE, owner, repo, state, page, perPage);
+        String response = doGet(urlStr);
+        JSONArray array = JSON.parseArray(response);
+        List<PullRequestInfo> prList = new ArrayList<>();
+        for (int i = 0; i < array.size(); i++) {
+            prList.add(array.getObject(i, PullRequestInfo.class));
+        }
+        return prList;
+    }
+
+    /**
      * 获取 PR 基本信息
      */
     public PullRequestInfo getPullRequest(String owner, String repo, int prNumber) throws Exception {
