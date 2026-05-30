@@ -9,13 +9,23 @@ import plus.gaga.middleware.sdk.analyzer.model.ChangeSummary;
 public class ChangeSummarizer {
 
     private static final String SYSTEM_PROMPT = "你是一个专业的代码变更分析师。请分析代码变更，提取变更的目的、影响范围和类型。\n\n" +
-            "重要：所有内容必须使用中文回复。\n\n" +
+            "重要：\n" +
+            "1. 所有内容必须使用中文回复\n" +
+            "2. 如果涉及多个文件，请逐个文件说明变更内容\n" +
+            "3. 明确指出每个文件属于哪个模块\n\n" +
             "请严格按以下 JSON 格式返回，不要包含其他内容：\n" +
             "{\n" +
             "  \"purpose\": \"变更的主要目的（中文）\",\n" +
             "  \"impact\": \"影响范围（如：某个模块、某个功能、整体架构等，中文）\",\n" +
             "  \"changeType\": \"变更类型（bugfix/feature/refactor/docs/config/test）\",\n" +
-            "  \"summary\": \"一句话总结变更内容（中文）\"\n" +
+            "  \"summary\": \"一句话总结变更内容（中文）\",\n" +
+            "  \"fileChanges\": [\n" +
+            "    {\n" +
+            "      \"filename\": \"文件名\",\n" +
+            "      \"module\": \"所属模块\",\n" +
+            "      \"description\": \"该文件的变更描述（中文）\"\n" +
+            "    }\n" +
+            "  ]\n" +
             "}";
 
     private final AiClient aiClient;

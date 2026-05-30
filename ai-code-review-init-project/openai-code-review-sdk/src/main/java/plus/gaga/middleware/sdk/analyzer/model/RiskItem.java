@@ -8,16 +8,20 @@ public class RiskItem {
     private String type;            // 风险类型（security/performance/logic/concurrency）
     private String level;           // 风险等级（high/medium/low）
     private String description;     // 风险描述
-    private String location;        // 风险位置（文件名或代码行）
+    private String filename;        // 文件名
+    private String module;          // 所属模块
+    private String location;        // 具体位置（如：第X行、方法名等）
     private String suggestion;      // 修复建议
 
     public RiskItem() {
     }
 
-    public RiskItem(String type, String level, String description, String location, String suggestion) {
+    public RiskItem(String type, String level, String description, String filename, String module, String location, String suggestion) {
         this.type = type;
         this.level = level;
         this.description = description;
+        this.filename = filename;
+        this.module = module;
         this.location = location;
         this.suggestion = suggestion;
     }
@@ -46,6 +50,22 @@ public class RiskItem {
         this.description = description;
     }
 
+    public String getFilename() {
+        return filename;
+    }
+
+    public void setFilename(String filename) {
+        this.filename = filename;
+    }
+
+    public String getModule() {
+        return module;
+    }
+
+    public void setModule(String module) {
+        this.module = module;
+    }
+
     public String getLocation() {
         return location;
     }
@@ -68,6 +88,8 @@ public class RiskItem {
                 "type='" + type + '\'' +
                 ", level='" + level + '\'' +
                 ", description='" + description + '\'' +
+                ", filename='" + filename + '\'' +
+                ", module='" + module + '\'' +
                 ", location='" + location + '\'' +
                 ", suggestion='" + suggestion + '\'' +
                 '}';

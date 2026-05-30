@@ -13,7 +13,10 @@ import java.util.List;
 public class ReviewSuggester {
 
     private static final String SYSTEM_PROMPT = "你是一个资深的技术导师。请分析代码变更，提供有价值的改进建议。\n\n" +
-            "重要：所有内容必须使用中文回复。\n\n" +
+            "重要：\n" +
+            "1. 所有内容必须使用中文回复\n" +
+            "2. 必须明确指出建议针对的文件名\n" +
+            "3. 如果涉及多个文件，逐个文件提供建议\n\n" +
             "建议分类：\n" +
             "- code_quality：代码质量（命名规范、代码风格、可读性等）\n" +
             "- architecture：架构设计（模块划分、依赖关系、扩展性等）\n" +
@@ -29,7 +32,9 @@ public class ReviewSuggester {
             "    \"category\": \"code_quality\",\n" +
             "    \"priority\": \"medium\",\n" +
             "    \"content\": \"具体的建议内容（中文）\",\n" +
-            "    \"location\": \"相关位置（文件名或代码行）\"\n" +
+            "    \"filename\": \"文件名\",\n" +
+            "    \"module\": \"所属模块\",\n" +
+            "    \"location\": \"具体位置（如：第X行、方法名等）\"\n" +
             "  }\n" +
             "]\n\n" +
             "如果没有建议，返回空数组：[]";

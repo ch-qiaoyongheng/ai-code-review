@@ -10,6 +10,8 @@ import plus.gaga.middleware.sdk.domain.model.Message;
 import plus.gaga.middleware.sdk.github.GitHubApiClient;
 import plus.gaga.middleware.sdk.types.utils.WXAccessTokenUtils;
 
+import plus.gaga.middleware.sdk.server.ReviewServer;
+
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -34,10 +36,69 @@ public class OpenAiCodeReview {
     }
 
     public static void main(String[] args) throws Exception {
-        System.out.println("AI Code Review 启动");
-
         String token = loadEnvVariable("CODE_TOKEN");
         String zhipuApiKey = loadEnvVariable("ZHIPU_API_KEY_SECRET");
+
+        // 检查是否启动服务模式
+        boolean serverMode = false;
+        int port = 8080;
+
+        for (String arg : args) {
+            if ("--server".equals(arg) || "-s".equals(arg)) {
+                serverMode = true;
+            }
+            if (arg.startsWith("--port=")) {
+                port = Integer.parseInt(arg.substring(7));
+            }
+        }
+
+        // 也支持环境变量配置服务模式
+        if ("true".equals(System.getenv("SERVER_MODE"))) {
+            serverMode = true;
+            String portEnv = System.getenv("SERVER_PORT");
+            if (portEnv != null && !portEnv.isEmpty()) {
+                port = Integer.parseInt(portEnv);
+            }
+        }
+
+        if (serverMode) {
+            // 服务模式
+            startServer(port, zhipuApiKey, token);
+        } else {
+            // 命令行模式
+            startCommandLine(args, token, zhipuApiKey);
+        }
+    }
+
+    /**
+     * 启动 HTTP 服务模式
+     */
+    private static void startServer(int port, String zhipuApiKey, String token) throws Exception {
+        System.out.println("AI Code Review 服务模式启动中...");
+
+        ReviewServer server = new ReviewServer(port, zhipuApiKey, token);
+        server.start();
+
+        // 注册关闭钩子
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            try {
+                System.out.println("正在关闭服务...");
+                server.stop();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }));
+
+        // 等待服务停止
+        server.join();
+    }
+
+    /**
+     * 命令行模式（原有逻辑）
+     */
+    private static void startCommandLine(String[] args, String token, String zhipuApiKey) throws Exception {
+        System.out.println("AI Code Review 命令行模式启动");
+
         String prUrl = loadEnvVariable("PR_URL");
 
         // 也支持命令行参数传入 PR URL
@@ -123,7 +184,7 @@ public class OpenAiCodeReview {
         }
     }
 
-    private static String writeLog(String token, String log) throws Exception {
+    public static String writeLog(String token, String log) throws Exception {
         String dateFolderName = new SimpleDateFormat("yyyy-MM-dd").format(new Date());
         String fileName = generateRandomString(12) + ".md";
 
