@@ -69,6 +69,22 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-autoconfigure</artifactId>
         </dependency>
+        <!-- Jetty HTTP Server -->
+        <dependency>
+            <groupId>org.eclipse.jetty</groupId>
+            <artifactId>jetty-server</artifactId>
+            <version>9.4.51.v20230217</version>
+        </dependency>
+        <dependency>
+            <groupId>org.eclipse.jetty</groupId>
+            <artifactId>jetty-servlet</artifactId>
+            <version>9.4.51.v20230217</version>
+        </dependency>
+        <dependency>
+            <groupId>javax.servlet</groupId>
+            <artifactId>javax.servlet-api</artifactId>
+            <version>3.1.0</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -128,6 +144,13 @@
                             <include>com.fasterxml.jackson.core:jackson-databind:</include>
                             <include>com.fasterxml.jackson.core:jackson-annotations:</include>
                             <include>org.eclipse.jgit:org.eclipse.jgit:</include>
+                            <include>org.eclipse.jetty:jetty-server:</include>
+                            <include>org.eclipse.jetty:jetty-servlet:</include>
+                            <include>org.eclipse.jetty:jetty-util:</include>
+                            <include>org.eclipse.jetty:jetty-http:</include>
+                            <include>org.eclipse.jetty:jetty-io:</include>
+                            <include>org.eclipse.jetty:jetty-security:</include>
+                            <include>javax.servlet:javax.servlet-api:</include>
                         </includes>
                     </artifactSet>
                 </configuration>

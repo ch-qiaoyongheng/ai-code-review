@@ -85,6 +85,19 @@ public class CodeAnalyzer {
             md.append("- **目的**: ").append(summary.getPurpose()).append("\n");
             md.append("- **影响范围**: ").append(summary.getImpact()).append("\n");
             md.append("- **总结**: ").append(summary.getSummary()).append("\n\n");
+
+            // 文件变更列表
+            if (summary.getFileChanges() != null && !summary.getFileChanges().isEmpty()) {
+                md.append("### 文件变更详情\n");
+                for (ChangeSummary.FileChange fileChange : summary.getFileChanges()) {
+                    md.append("- **").append(fileChange.getFilename()).append("**");
+                    if (fileChange.getModule() != null && !fileChange.getModule().isEmpty()) {
+                        md.append(" (模块: ").append(fileChange.getModule()).append(")");
+                    }
+                    md.append("\n  ").append(fileChange.getDescription()).append("\n");
+                }
+                md.append("\n");
+            }
         }
 
         // 风险分析
@@ -99,6 +112,12 @@ public class CodeAnalyzer {
                 md.append("### 风险 ").append(i + 1).append(": ").append(risk.getDescription()).append("\n");
                 md.append("- **类型**: ").append(risk.getType()).append("\n");
                 md.append("- **等级**: ").append(risk.getLevel()).append("\n");
+                if (risk.getFilename() != null && !risk.getFilename().isEmpty()) {
+                    md.append("- **文件**: ").append(risk.getFilename()).append("\n");
+                }
+                if (risk.getModule() != null && !risk.getModule().isEmpty()) {
+                    md.append("- **模块**: ").append(risk.getModule()).append("\n");
+                }
                 md.append("- **位置**: ").append(risk.getLocation()).append("\n");
                 md.append("- **建议**: ").append(risk.getSuggestion()).append("\n\n");
             }
@@ -116,6 +135,12 @@ public class CodeAnalyzer {
                 md.append("- **分类**: ").append(suggestion.getCategory()).append("\n");
                 md.append("- **优先级**: ").append(suggestion.getPriority()).append("\n");
                 md.append("- **内容**: ").append(suggestion.getContent()).append("\n");
+                if (suggestion.getFilename() != null && !suggestion.getFilename().isEmpty()) {
+                    md.append("- **文件**: ").append(suggestion.getFilename()).append("\n");
+                }
+                if (suggestion.getModule() != null && !suggestion.getModule().isEmpty()) {
+                    md.append("- **模块**: ").append(suggestion.getModule()).append("\n");
+                }
                 if (suggestion.getLocation() != null && !suggestion.getLocation().isEmpty()) {
                     md.append("- **位置**: ").append(suggestion.getLocation()).append("\n");
                 }
