@@ -28,7 +28,7 @@ AI 代码评审工具，帮助开发者提升 Pull Request 的 Review 效率与�
 **技术架构：**
 - 基于智谱AI（GLM模型）的代码审查引擎
 - GitHub Actions 自动触发 + Webhook 实时响应
-- Jetty HTTP 服务，支持 API 接口和 Webhook
+- Spring Boot + Spring MVC 服务，支持 API 接口和 Webhook
 - 结果推送到日志仓库，并通过微信公众号发送通知
 
 **扩展方向：**
@@ -103,6 +103,58 @@ mvn clean package -DskipTests
 - 测试模块默认跳过测试（`skipTests=true`）
 - 微信 APPID/SECRET 和智谱AI 密钥硬编码在代码中，生产环境应使用环境变量
 
+## 代码风格规范
+
+### 分层架构（Spring MVC 三层架构）
+
+后端代码严格遵循 Controller → Service → DAO 三层架构：
+
+```
+controller/          ← 接收请求、参数校验、返回响应，不写业务逻辑
+service/
+  ├── XxxService.java        ← 接口定义
+  └── impl/
+      └── XxxServiceImpl.java ← 业务逻辑实现类
+```
+
+**规则：**
+- Service 层必须先定义接口，再在 `impl/` 包下写实现类
+- Controller 只注入 Service 接口，不直接依赖实现类
+- 业务逻辑全部写在 Service 实现类中
+- Controller 不写任何业务逻辑，只做请求转发和响应封装
+
+### 包结构约定
+
+```
+plus.gaga.middleware.sdk/
+├── config/          ← 配置类（CORS、WebMvc 等）
+├── controller/      ← 控制器层
+├── service/         ← 业务逻辑层
+│   └── impl/        ← 服务实现类
+├── github/          ← GitHub API 集成（已有）
+├── context/         ← 上下文收集（已有）
+├── analyzer/        ← AI 分析引擎（已有）
+└── domain/model/    ← 数据模型（已有）
+```
+
+### 响应格式规范
+
+API 统一返回格式：
+```json
+{
+  "code": 200,
+  "message": "success",
+  "data": {}
+}
+```
+
+### 技术栈
+
+- 框架：Spring Boot 2.7.12 + Spring MVC
+- 内嵌服务器：Tomcat（Spring Boot 默认）
+- JSON 序列化：FastJSON2
+- Java 版本：1.8
+
 ## 开发进度记录
 
 ### 阶段一：基础功能（已完成）
@@ -122,26 +174,26 @@ mvn clean package -DskipTests
 - ContextCollector：收集 PR 信息、文件变更、模块信息
 - 支持智能分层分析策略（快速模式/分层模式）
 
-### 阶段四：服务化改造（已完成）
-- **新增文件：**
-  - `server/ReviewServer.java` - HTTP 服务主类（Jetty）
-  - `server/WebhookHandler.java` - GitHub Webhook 处理器
-  - `server/ReviewTaskManager.java` - 异步任务管理器
+### 阶段四：服务化改造（已完成 → 已重构为 Spring Boot）
+- **架构重构：** Jetty + 原生 Servlet → Spring Boot + Spring MVC
+- **核心文件：**
+  - `OpenAiCodeReview.java` - @SpringBootApplication 主类（双模式：命令行 / Spring Boot 服务）
+  - `config/WebConfig.java` - CORS 跨域配置
+  - `controller/ReviewController.java` - @RestController，接口层
+  - `service/ReviewTaskManager.java` - Service 接口
+  - `service/impl/ReviewTaskManagerImpl.java` - 异步任务管理实现
 - **核心功能：**
-  - 双模式启动：命令行模式 + 服务模式
-  - HTTP 服务：Jetty 服务器，监听 Webhook 事件
+  - 双模式启动：命令行模式 + Spring Boot 服务模式
   - Webhook 接收：处理 GitHub PR 事件（opened/synchronize）
   - 异步任务管理：异步执行审查任务，支持并发
   - 合并分析：减少 API 调用次数（24次 → 3次）
-  - 超时处理优化：确保即使超时也要保存已有结果
-  - 提示词优化：返回详细的文件和模块信息
 - **启动方式：**
   ```bash
   # 命令行模式
   java -jar xxx.jar <PR_URL>
-  
-  # 服务模式
-  java -jar xxx.jar --server --port=8080
+
+  # 服务模式（Spring Boot）
+  java -jar xxx.jar --server
   ```
 - **API 接口：**
   - `POST /webhook` - 接收 GitHub Webhook 事件

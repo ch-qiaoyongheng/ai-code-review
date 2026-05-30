@@ -3,14 +3,13 @@ package plus.gaga.middleware.sdk;
 import com.alibaba.fastjson2.JSON;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
+import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
 import plus.gaga.middleware.sdk.context.ContextCollector;
 import plus.gaga.middleware.sdk.domain.model.Message;
 import plus.gaga.middleware.sdk.github.GitHubApiClient;
 import plus.gaga.middleware.sdk.types.utils.WXAccessTokenUtils;
-
-import plus.gaga.middleware.sdk.server.ReviewServer;
 
 import java.io.*;
 import java.net.HttpURLConnection;
@@ -36,68 +35,37 @@ public class OpenAiCodeReview {
     }
 
     public static void main(String[] args) throws Exception {
-        String token = loadEnvVariable("CODE_TOKEN");
-        String zhipuApiKey = loadEnvVariable("ZHIPU_API_KEY_SECRET");
-
         // 检查是否启动服务模式
         boolean serverMode = false;
-        int port = 8080;
 
         for (String arg : args) {
             if ("--server".equals(arg) || "-s".equals(arg)) {
                 serverMode = true;
-            }
-            if (arg.startsWith("--port=")) {
-                port = Integer.parseInt(arg.substring(7));
             }
         }
 
         // 也支持环境变量配置服务模式
         if ("true".equals(System.getenv("SERVER_MODE"))) {
             serverMode = true;
-            String portEnv = System.getenv("SERVER_PORT");
-            if (portEnv != null && !portEnv.isEmpty()) {
-                port = Integer.parseInt(portEnv);
-            }
         }
 
         if (serverMode) {
-            // 服务模式
-            startServer(port, zhipuApiKey, token);
+            // 服务模式：启动 Spring Boot
+            SpringApplication.run(OpenAiCodeReview.class, args);
         } else {
-            // 命令行模式
-            startCommandLine(args, token, zhipuApiKey);
+            // 命令行模式（原有逻辑）
+            startCommandLine(args);
         }
-    }
-
-    /**
-     * 启动 HTTP 服务模式
-     */
-    private static void startServer(int port, String zhipuApiKey, String token) throws Exception {
-        System.out.println("AI Code Review 服务模式启动中...");
-
-        ReviewServer server = new ReviewServer(port, zhipuApiKey, token);
-        server.start();
-
-        // 注册关闭钩子
-        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-            try {
-                System.out.println("正在关闭服务...");
-                server.stop();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }));
-
-        // 等待服务停止
-        server.join();
     }
 
     /**
      * 命令行模式（原有逻辑）
      */
-    private static void startCommandLine(String[] args, String token, String zhipuApiKey) throws Exception {
+    private static void startCommandLine(String[] args) throws Exception {
         System.out.println("AI Code Review 命令行模式启动");
+
+        String token = loadEnvVariable("CODE_TOKEN");
+        String zhipuApiKey = loadEnvVariable("ZHIPU_API_KEY_SECRET");
 
         String prUrl = loadEnvVariable("PR_URL");
 
