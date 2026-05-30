@@ -69,6 +69,20 @@ export const getReviewResult = (taskId) => {
 }
 
 /**
+ * 查询 PR 的审查历史记录
+ * @param {string} repoUrl - 仓库地址
+ * @param {number} prNumber - PR 编号
+ * @returns {Promise} 历史记录
+ */
+export const getReviewHistory = (repoUrl, prNumber) => {
+  return request({
+    url: '/review/history',
+    method: 'post',
+    data: { repoUrl, prNumber }
+  })
+}
+
+/**
  * 获取服务状态
  * @returns {Promise} 服务状态
  */

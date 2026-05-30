@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { getPullRequests, getPRDetails, startReview, getReviewStatus, getReviewResult } from '@/api'
+import { getPullRequests, getPRDetails, startReview, getReviewStatus, getReviewResult, getReviewHistory } from '@/api'
 import { setStorage, getStorage, saveHistory, getHistory } from '@/utils/storage'
 
 export const useReviewStore = defineStore('review', () => {
@@ -53,28 +53,30 @@ export const useReviewStore = defineStore('review', () => {
   const checkAndLoadHistory = async () => {
     if (!repoUrl.value || !prNumber.value) return false
 
-    // 查找该 PR 的历史审查记录（最新的已完成的）
-    const historyList = getHistory('reviewHistory')
-    const prHistory = historyList.find(
-      (item) => item.repoUrl === repoUrl.value &&
-                item.prNumber === prNumber.value &&
-                item.status === 'completed'
-    )
+    try {
+      // 从后端查询历史记录
+      const historyResult = await getReviewHistory(repoUrl.value, prNumber.value)
+      const historyData = historyResult.data
 
-    if (prHistory) {
-      // 有历史记录，加载结果
-      taskId.value = prHistory.id
-      try {
-        const resultData = await getReviewResult(prHistory.id)
+      if (historyData.hasHistory && historyData.taskId) {
+        // 有历史记录，加载结果
+        taskId.value = historyData.taskId
+        const resultData = await getReviewResult(historyData.taskId)
         if (resultData.code === 200) {
           reviewResult.value = resultData.data
           reviewStatus.value = 'completed'
           return true
         }
-      } catch (err) {
-        console.log('加载历史结果失败，将重新审查')
       }
+    } catch (err) {
+      console.log('查询历史记录失败:', err)
     }
+
+    // 没有历史记录，清除当前结果
+    taskId.value = null
+    reviewResult.value = null
+    reviewStatus.value = null
+    error.value = null
 
     return false
   }

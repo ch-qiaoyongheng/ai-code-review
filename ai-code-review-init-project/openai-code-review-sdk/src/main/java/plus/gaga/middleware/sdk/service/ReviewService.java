@@ -21,4 +21,12 @@ public interface ReviewService {
      * @return 审查结果（summary、risks、suggestions）
      */
     Map<String, Object> getReviewResult(String taskId);
+
+    /**
+     * 查询 PR 的审查历史记录
+     * @param repoUrl 仓库地址
+     * @param prNumber PR 编号
+     * @return 是否有历史记录及 taskId
+     */
+    Map<String, Object> getReviewHistory(String repoUrl, int prNumber);
 }

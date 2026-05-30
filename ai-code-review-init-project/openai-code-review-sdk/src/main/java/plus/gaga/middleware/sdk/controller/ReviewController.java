@@ -123,6 +123,27 @@ public class ReviewController {
     }
 
     /**
+     * 查询 PR 的审查历史记录
+     */
+    @PostMapping("/api/review/history")
+    public Map<String, Object> getReviewHistory(@RequestBody Map<String, Object> body) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            String repoUrl = (String) body.get("repoUrl");
+            int prNumber = (int) body.get("prNumber");
+
+            Map<String, Object> history = reviewService.getReviewHistory(repoUrl, prNumber);
+
+            result.put("code", 200);
+            result.put("data", history);
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("message", e.getMessage());
+        }
+        return result;
+    }
+
+    /**
      * 提交审查任务
      */
     @PostMapping("/api/review/start")
