@@ -120,7 +120,7 @@ onMounted(async () => {
                 </span>
                 <span class="pr-time">
                   <NIcon size="10"><TimeOutline /></NIcon>
-                  {{ formatTime(pr.created_at) }}
+                  {{ formatTime(pr.createdAt) }}
                 </span>
               </div>
             </div>

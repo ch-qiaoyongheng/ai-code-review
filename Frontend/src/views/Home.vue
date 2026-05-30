@@ -9,8 +9,9 @@ import { useReviewStore } from '@/stores/review'
 
 const reviewStore = useReviewStore()
 
-// 是否显示欢迎页面
-const showWelcome = computed(() => !reviewStore.repoUrl)
+// 是否显示欢迎页面（首次没有 repoUrl 时显示，或用户主动返回时显示）
+const showWelcomeScreen = ref(!reviewStore.repoUrl)
+const showWelcome = computed(() => showWelcomeScreen.value)
 
 // 侧边栏折叠状态
 const leftCollapsed = ref(false)
@@ -85,18 +86,21 @@ const toggleRightSidebar = () => {
   rightCollapsed.value = !rightCollapsed.value
 }
 
-// 返回欢迎页
+// 返回欢迎页（保留 repoUrl）
 const backToWelcome = () => {
-  reviewStore.repoUrl = ''
-  reviewStore.prNumber = null
-  reviewStore.reset()
+  showWelcomeScreen.value = true
+}
+
+// 从欢迎页进入主界面
+const enterMainView = () => {
+  showWelcomeScreen.value = false
 }
 </script>
 
 <template>
   <div class="home">
     <!-- 欢迎页面 -->
-    <WelcomeScreen v-if="showWelcome" />
+    <WelcomeScreen v-if="showWelcome" @submit="enterMainView" />
 
     <!-- 主界面 -->
     <NLayout v-else has-sider class="layout">
