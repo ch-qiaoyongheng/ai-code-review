@@ -4,14 +4,12 @@ import com.alibaba.fastjson2.JSON;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import plus.gaga.middleware.sdk.domain.model.ChatCompletionRequest;
-import plus.gaga.middleware.sdk.domain.model.ChatCompletionSyncResponse;
+import plus.gaga.middleware.sdk.analyzer.CodeAnalyzer;
+import plus.gaga.middleware.sdk.analyzer.model.CodeAnalysisResult;
 import plus.gaga.middleware.sdk.domain.model.Message;
-import plus.gaga.middleware.sdk.domain.model.Model;
 import plus.gaga.middleware.sdk.github.FileChange;
 import plus.gaga.middleware.sdk.github.GitHubApiClient;
 import plus.gaga.middleware.sdk.github.PullRequestInfo;
-import plus.gaga.middleware.sdk.types.utils.BearerTokenUtils;
 import plus.gaga.middleware.sdk.types.utils.WXAccessTokenUtils;
 
 import java.io.*;
@@ -19,7 +17,6 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Random;
@@ -56,6 +53,15 @@ public class OpenAiCodeReview {
         }
 
         System.out.println("PR 审查：" + prUrl);
+
+        // 获取 PR 信息
+        String[] parts = GitHubApiClient.parsePrUrl(prUrl);
+        String owner = parts[0];
+        String repo = parts[1];
+        int prNumber = Integer.parseInt(parts[2]);
+
+        GitHubApiClient client = new GitHubApiClient(token);
+        PullRequestInfo prInfo = client.getPullRequest(owner, repo, prNumber);
         String diffContent = fetchPRDiff(token, prUrl);
         String prContext = buildPRContext(token, prUrl);
 
@@ -64,12 +70,16 @@ public class OpenAiCodeReview {
             return;
         }
 
-        // 代码评审
-        String reviewPrompt = prContext.isEmpty()
-                ? diffContent
-                : prContext + "\n\n## 代码变更\n" + diffContent;
-        String log = codeReview(reviewPrompt, zhipuApiKey);
-        System.out.println("code review：" + log);
+        // 使用智能分析引擎进行代码评审
+        CodeAnalyzer analyzer = new CodeAnalyzer(zhipuApiKey);
+        String prTitle = prInfo.getTitle();
+        String prAuthor = prInfo.getUser() != null ? prInfo.getUser().getLogin() : "unknown";
+
+        CodeAnalysisResult analysisResult = analyzer.analyze(prUrl, prTitle, prAuthor, prContext, diffContent);
+
+        // 格式化为 Markdown
+        String log = CodeAnalyzer.formatToMarkdown(analysisResult);
+        System.out.println("code review：\n" + log);
 
         // 写入评审日志
         String logUrl = writeLog(token, log);
@@ -163,76 +173,6 @@ public class OpenAiCodeReview {
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
-
-    private static String codeReview(String diffCode, String apiKeySecret) throws Exception {
-        if (apiKeySecret == null || apiKeySecret.isEmpty()) {
-            throw new RuntimeException("环境变量 ZHIPU_API_KEY_SECRET 未设置");
-        }
-        String token = BearerTokenUtils.getToken(apiKeySecret);
-
-        URL url = new URL("https://open.bigmodel.cn/api/paas/v4/chat/completions");
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-
-        connection.setRequestMethod("POST");
-        connection.setRequestProperty("Authorization", "Bearer " + token);
-        connection.setRequestProperty("Content-Type", "application/json");
-        connection.setRequestProperty("User-Agent", "Mozilla/4.0 (compatible; MSIE 5.0; Windows NT; DigExt)");
-        connection.setDoOutput(true);
-
-        ChatCompletionRequest chatCompletionRequest = new ChatCompletionRequest();
-        chatCompletionRequest.setModel(Model.GLM_4_FLASH.getCode());
-        chatCompletionRequest.setMessages(new ArrayList<ChatCompletionRequest.Prompt>() {
-            private static final long serialVersionUID = -7988151926241837899L;
-
-            {
-                add(new ChatCompletionRequest.Prompt("user",
-                        "你是一个高级编程架构师，精通各类场景方案、架构设计和编程语言。请您根据代码变更记录，对代码做出评审。请从以下几个方面分析：\n" +
-                        "1. 变更总结：分析代码变更的整体目的和影响\n" +
-                        "2. 风险识别：检测潜在的安全、性能、逻辑问题\n" +
-                        "3. Review 建议：提供具体的改进建议\n\n" +
-                        "代码变更如下:"));
-                add(new ChatCompletionRequest.Prompt("user", diffCode));
-            }
-        });
-
-        String jsonBody = JSON.toJSONString(chatCompletionRequest);
-        System.out.println("Request JSON: " + jsonBody);
-
-        try (OutputStream os = connection.getOutputStream()) {
-            byte[] input = jsonBody.getBytes(StandardCharsets.UTF_8);
-            os.write(input);
-        }
-
-        int responseCode = connection.getResponseCode();
-        System.out.println("Response Code: " + responseCode);
-
-        if (responseCode != 200) {
-            BufferedReader errorReader = new BufferedReader(new InputStreamReader(connection.getErrorStream()));
-            String errorLine;
-            StringBuilder errorContent = new StringBuilder();
-            while ((errorLine = errorReader.readLine()) != null) {
-                errorContent.append(errorLine);
-            }
-            errorReader.close();
-            System.out.println("Error Response: " + errorContent.toString());
-            throw new RuntimeException("API 请求失败，状态码: " + responseCode + ", 错误信息: " + errorContent.toString());
-        }
-
-        BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()));
-        String inputLine;
-        StringBuilder content = new StringBuilder();
-        while ((inputLine = in.readLine()) != null) {
-            content.append(inputLine);
-        }
-
-        in.close();
-        connection.disconnect();
-
-        System.out.println("评审结果：" + content.toString());
-
-        ChatCompletionSyncResponse response = JSON.parseObject(content.toString(), ChatCompletionSyncResponse.class);
-        return response.getChoices().get(0).getMessage().getContent();
     }
 
     private static String writeLog(String token, String log) throws Exception {
