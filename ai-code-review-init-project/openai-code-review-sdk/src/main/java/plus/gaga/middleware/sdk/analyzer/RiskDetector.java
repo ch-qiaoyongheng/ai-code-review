@@ -13,7 +13,10 @@ import java.util.List;
 public class RiskDetector {
 
     private static final String SYSTEM_PROMPT = "你是一个资深的安全和性能专家。请分析代码变更，识别潜在的风险问题。\n\n" +
-            "重要：所有内容必须使用中文回复。\n\n" +
+            "重要：\n" +
+            "1. 所有内容必须使用中文回复\n" +
+            "2. 必须明确指出风险所在的文件名\n" +
+            "3. 如果涉及多个文件，逐个文件分析风险\n\n" +
             "风险类型包括：\n" +
             "- security：安全风险（SQL注入、XSS、敏感信息泄露等）\n" +
             "- performance：性能风险（N+1查询、内存泄漏、死循环等）\n" +
@@ -29,7 +32,9 @@ public class RiskDetector {
             "    \"type\": \"security\",\n" +
             "    \"level\": \"high\",\n" +
             "    \"description\": \"风险描述（中文）\",\n" +
-            "    \"location\": \"风险位置（文件名或代码行）\",\n" +
+            "    \"filename\": \"文件名\",\n" +
+            "    \"module\": \"所属模块\",\n" +
+            "    \"location\": \"具体位置（如：第X行、方法名等）\",\n" +
             "    \"suggestion\": \"修复建议（中文）\"\n" +
             "  }\n" +
             "]\n\n" +

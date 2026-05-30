@@ -8,15 +8,19 @@ public class ReviewSuggestion {
     private String category;        // 建议分类（code_quality/architecture/testing/documentation）
     private String priority;        // 优先级（high/medium/low）
     private String content;         // 建议内容
-    private String location;        // 相关位置
+    private String filename;        // 文件名
+    private String module;          // 所属模块
+    private String location;        // 具体位置（如：第X行、方法名等）
 
     public ReviewSuggestion() {
     }
 
-    public ReviewSuggestion(String category, String priority, String content, String location) {
+    public ReviewSuggestion(String category, String priority, String content, String filename, String module, String location) {
         this.category = category;
         this.priority = priority;
         this.content = content;
+        this.filename = filename;
+        this.module = module;
         this.location = location;
     }
 
@@ -44,6 +48,22 @@ public class ReviewSuggestion {
         this.content = content;
     }
 
+    public String getFilename() {
+        return filename;
+    }
+
+    public void setFilename(String filename) {
+        this.filename = filename;
+    }
+
+    public String getModule() {
+        return module;
+    }
+
+    public void setModule(String module) {
+        this.module = module;
+    }
+
     public String getLocation() {
         return location;
     }
@@ -58,6 +78,8 @@ public class ReviewSuggestion {
                 "category='" + category + '\'' +
                 ", priority='" + priority + '\'' +
                 ", content='" + content + '\'' +
+                ", filename='" + filename + '\'' +
+                ", module='" + module + '\'' +
                 ", location='" + location + '\'' +
                 '}';
     }

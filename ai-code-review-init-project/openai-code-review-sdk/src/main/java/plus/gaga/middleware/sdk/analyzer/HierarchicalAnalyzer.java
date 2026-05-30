@@ -98,20 +98,29 @@ public class HierarchicalAnalyzer {
             });
 
             // 等待单文件分析完成（模块分析依赖它）
-            List<FileAnalysisResult> fileResults = fileFuture.get(120, TimeUnit.SECONDS);
-            result.setFileResults(fileResults);
+            try {
+                List<FileAnalysisResult> fileResults = fileFuture.get(300, TimeUnit.SECONDS);
+                result.setFileResults(fileResults);
+            } catch (TimeoutException e) {
+                System.out.println("文件分析超时，跳过");
+            }
 
             // 模块分析（在单文件分析之后）
-            System.out.println("=== 第二层：模块分析 ===");
-            List<ModuleAnalysisResult> moduleResults = analyzeModules(context, prContext, fileResults);
-            result.setModuleResults(moduleResults);
+            List<FileAnalysisResult> fileResults = result.getFileResults();
+            if (fileResults != null && !fileResults.isEmpty()) {
+                System.out.println("=== 第二层：模块分析 ===");
+                List<ModuleAnalysisResult> moduleResults = analyzeModules(context, prContext, fileResults);
+                result.setModuleResults(moduleResults);
+            }
 
             // 等待全局分析完成
-            CodeAnalysisResult globalResult = globalFuture.get(120, TimeUnit.SECONDS);
-            result.setGlobalResult(globalResult);
+            try {
+                CodeAnalysisResult globalResult = globalFuture.get(300, TimeUnit.SECONDS);
+                result.setGlobalResult(globalResult);
+            } catch (TimeoutException e) {
+                System.out.println("全局分析超时，跳过");
+            }
 
-        } catch (TimeoutException e) {
-            System.out.println("分析超时，使用已有结果");
         } finally {
             executor.shutdown();
         }
@@ -123,7 +132,7 @@ public class HierarchicalAnalyzer {
     }
 
     /**
-     * 单文件分析
+     * 文件分析（合并分析，减少 API 调用次数）
      */
     private List<FileAnalysisResult> analyzeFiles(FullContext context, String prContext) throws Exception {
         List<FileAnalysisResult> results = new ArrayList<>();
@@ -133,36 +142,57 @@ public class HierarchicalAnalyzer {
             return results;
         }
 
-        // 只分析有 patch 的文件（限制最多 10 个文件，避免 API 调用过多）
-        int count = 0;
+        // 过滤出有 patch 的文件
+        List<FileContext> filesToAnalyze = new ArrayList<>();
         for (FileContext fc : files) {
-            if (fc.getPatch() == null || fc.getPatch().isEmpty()) {
-                continue;
+            if (fc.getPatch() != null && !fc.getPatch().isEmpty()) {
+                filesToAnalyze.add(fc);
             }
-            if (count >= 10) {
-                System.out.println("  跳过剩余文件（限制最多分析 10 个文件）");
-                break;
+        }
+
+        if (filesToAnalyze.isEmpty()) {
+            return results;
+        }
+
+        System.out.println("  合并分析 " + filesToAnalyze.size() + " 个文件...");
+
+        // 合并所有文件的 diff
+        StringBuilder mergedDiff = new StringBuilder();
+        for (FileContext fc : filesToAnalyze) {
+            mergedDiff.append("--- a/").append(fc.getFilename()).append("\n");
+            mergedDiff.append("+++ b/").append(fc.getFilename()).append("\n");
+            mergedDiff.append(fc.getPatch()).append("\n\n");
+        }
+
+        // 构建文件列表信息
+        StringBuilder fileList = new StringBuilder();
+        for (int i = 0; i < filesToAnalyze.size(); i++) {
+            fileList.append(i + 1).append(". ").append(filesToAnalyze.get(i).getFilename());
+            if (i < filesToAnalyze.size() - 1) {
+                fileList.append("\n");
             }
+        }
 
-            System.out.println("  分析文件: " + fc.getFilename());
-            String fileDiff = "--- a/" + fc.getFilename() + "\n+++ b/" + fc.getFilename() + "\n" + fc.getPatch();
+        try {
+            // 一次性分析所有文件
+            CodeAnalysisResult mergedResult = codeAnalyzer.analyze(
+                    "", "多个文件变更 (" + filesToAnalyze.size() + " 个文件)", "",
+                    prContext + "\n## 变更文件列表\n" + fileList.toString(),
+                    mergedDiff.toString()
+            );
 
-            try {
-                CodeAnalysisResult fileResult = codeAnalyzer.analyze(
-                        "", fc.getFilename(), "",
-                        prContext, fileDiff
-                );
-
+            // 为每个文件创建分析结果
+            for (FileContext fc : filesToAnalyze) {
                 FileAnalysisResult far = new FileAnalysisResult();
                 far.setFilename(fc.getFilename());
                 far.setModule(fc.getModule());
-                far.setResult(fileResult);
+                far.setResult(mergedResult);
                 results.add(far);
-            } catch (Exception e) {
-                System.out.println("  文件分析失败: " + e.getMessage());
             }
 
-            count++;
+            System.out.println("  合并分析完成: " + results.size() + " 个文件");
+        } catch (Exception e) {
+            System.out.println("  合并分析失败: " + e.getMessage());
         }
 
         return results;
@@ -292,10 +322,13 @@ public class HierarchicalAnalyzer {
             md.append("# 代码审查报告（分层分析）\n\n");
             md.append("总分析耗时: ").append(totalAnalysisTime).append("ms\n\n");
 
+            boolean hasContent = false;
+
             // 全局分析
             if (globalResult != null) {
                 md.append("---\n\n");
                 md.append(CodeAnalyzer.formatToMarkdown(globalResult));
+                hasContent = true;
             }
 
             // 模块分析
@@ -307,6 +340,7 @@ public class HierarchicalAnalyzer {
                     md.append(formatAnalysisResult(mar.getResult()));
                     md.append("\n");
                 }
+                hasContent = true;
             }
 
             // 单文件分析
@@ -317,6 +351,11 @@ public class HierarchicalAnalyzer {
                     md.append(formatAnalysisResult(far.getResult()));
                     md.append("\n");
                 }
+                hasContent = true;
+            }
+
+            if (!hasContent) {
+                md.append("**分析超时，未获取到完整结果。请重试或减少文件数量。**\n");
             }
 
             return md.toString();
