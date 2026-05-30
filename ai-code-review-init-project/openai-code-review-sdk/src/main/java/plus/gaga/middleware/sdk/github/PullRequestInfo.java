@@ -1,15 +1,21 @@
 package plus.gaga.middleware.sdk.github;
 
+import com.alibaba.fastjson2.annotation.JSONField;
+
 public class PullRequestInfo {
 
     private int number;
     private String title;
     private String body;
     private String state;
+    @JSONField(name = "html_url")
     private String htmlUrl;
+    @JSONField(name = "diff_url")
     private String diffUrl;
     private User user;
+    @JSONField(name = "created_at")
     private String createdAt;
+    @JSONField(name = "updated_at")
     private String updatedAt;
 
     public static class User {

@@ -1,5 +1,7 @@
 package plus.gaga.middleware.sdk.github;
 
+import com.alibaba.fastjson2.annotation.JSONField;
+
 public class FileChange {
 
     private String sha;
@@ -9,6 +11,7 @@ public class FileChange {
     private int deletions;
     private int changes;
     private String patch;
+    @JSONField(name = "contents_url")
     private String contentsUrl;
 
     public String getSha() {

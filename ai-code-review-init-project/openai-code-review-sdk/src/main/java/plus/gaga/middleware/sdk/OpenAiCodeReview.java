@@ -4,12 +4,10 @@ import com.alibaba.fastjson2.JSON;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
-import plus.gaga.middleware.sdk.analyzer.CodeAnalyzer;
-import plus.gaga.middleware.sdk.analyzer.model.CodeAnalysisResult;
+import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
+import plus.gaga.middleware.sdk.context.ContextCollector;
 import plus.gaga.middleware.sdk.domain.model.Message;
-import plus.gaga.middleware.sdk.github.FileChange;
 import plus.gaga.middleware.sdk.github.GitHubApiClient;
-import plus.gaga.middleware.sdk.github.PullRequestInfo;
 import plus.gaga.middleware.sdk.types.utils.WXAccessTokenUtils;
 
 import java.io.*;
@@ -18,7 +16,6 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.List;
 import java.util.Random;
 import java.util.Scanner;
 
@@ -54,31 +51,30 @@ public class OpenAiCodeReview {
 
         System.out.println("PR 审查：" + prUrl);
 
-        // 获取 PR 信息
+        // 解析 PR URL
         String[] parts = GitHubApiClient.parsePrUrl(prUrl);
         String owner = parts[0];
         String repo = parts[1];
         int prNumber = Integer.parseInt(parts[2]);
 
-        GitHubApiClient client = new GitHubApiClient(token);
-        PullRequestInfo prInfo = client.getPullRequest(owner, repo, prNumber);
-        String diffContent = fetchPRDiff(token, prUrl);
-        String prContext = buildPRContext(token, prUrl);
+        // 创建 GitHub 客户端
+        GitHubApiClient gitHubClient = new GitHubApiClient(token);
 
-        if (diffContent.isEmpty()) {
+        // 收集上下文
+        ContextCollector contextCollector = new ContextCollector(gitHubClient, owner, repo, prNumber);
+        ContextCollector.FullContext context = contextCollector.collect();
+
+        if (context.getFileContexts() == null || context.getFileContexts().isEmpty()) {
             System.out.println("没有检测到代码变更，跳过评审");
             return;
         }
 
-        // 使用智能分析引擎进行代码评审
-        CodeAnalyzer analyzer = new CodeAnalyzer(zhipuApiKey);
-        String prTitle = prInfo.getTitle();
-        String prAuthor = prInfo.getUser() != null ? prInfo.getUser().getLogin() : "unknown";
-
-        CodeAnalysisResult analysisResult = analyzer.analyze(prUrl, prTitle, prAuthor, prContext, diffContent);
+        // 使用智能分析器进行代码评审
+        HierarchicalAnalyzer hierarchicalAnalyzer = new HierarchicalAnalyzer(zhipuApiKey);
+        HierarchicalAnalyzer.LayeredAnalysisResult analysisResult = hierarchicalAnalyzer.analyzeSmart(context);
 
         // 格式化为 Markdown
-        String log = CodeAnalyzer.formatToMarkdown(analysisResult);
+        String log = analysisResult.toMarkdown();
         System.out.println("code review：\n" + log);
 
         // 写入评审日志
@@ -88,54 +84,6 @@ public class OpenAiCodeReview {
         // 消息通知
         System.out.println("pushMessage：" + logUrl);
         pushMessage(logUrl);
-    }
-
-    /**
-     * 通过 GitHub API 获取 PR 的 diff 内容
-     */
-    private static String fetchPRDiff(String token, String prUrl) throws Exception {
-        String[] parts = GitHubApiClient.parsePrUrl(prUrl);
-        String owner = parts[0];
-        String repo = parts[1];
-        int prNumber = Integer.parseInt(parts[2]);
-
-        GitHubApiClient client = new GitHubApiClient(token);
-        List<FileChange> changes = client.getPRFiles(owner, repo, prNumber);
-
-        StringBuilder diffBuilder = new StringBuilder();
-        for (FileChange change : changes) {
-            diffBuilder.append("--- a/").append(change.getFilename()).append("\n");
-            diffBuilder.append("+++ b/").append(change.getFilename()).append("\n");
-            if (change.getPatch() != null) {
-                diffBuilder.append(change.getPatch()).append("\n");
-            }
-            diffBuilder.append("\n");
-        }
-        return diffBuilder.toString().trim();
-    }
-
-    /**
-     * 构建 PR 上下文信息，用于增强 AI 分析
-     */
-    private static String buildPRContext(String token, String prUrl) throws Exception {
-        String[] parts = GitHubApiClient.parsePrUrl(prUrl);
-        String owner = parts[0];
-        String repo = parts[1];
-        int prNumber = Integer.parseInt(parts[2]);
-
-        GitHubApiClient client = new GitHubApiClient(token);
-        PullRequestInfo prInfo = client.getPullRequest(owner, repo, prNumber);
-
-        StringBuilder context = new StringBuilder();
-        context.append("## PR 信息\n");
-        context.append("- 标题：").append(prInfo.getTitle()).append("\n");
-        context.append("- 作者：").append(prInfo.getUser() != null ? prInfo.getUser().getLogin() : "unknown").append("\n");
-        context.append("- 仓库：").append(owner).append("/").append(repo).append("\n");
-        context.append("- PR 编号：#").append(prNumber).append("\n");
-        if (prInfo.getBody() != null && !prInfo.getBody().isEmpty()) {
-            context.append("- 描述：").append(prInfo.getBody()).append("\n");
-        }
-        return context.toString();
     }
 
     private static void pushMessage(String logUrl) {
