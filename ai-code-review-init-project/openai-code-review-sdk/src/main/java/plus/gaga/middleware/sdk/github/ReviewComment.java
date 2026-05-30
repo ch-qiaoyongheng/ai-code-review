@@ -1,11 +1,14 @@
 package plus.gaga.middleware.sdk.github;
 
+import com.alibaba.fastjson2.annotation.JSONField;
+
 public class ReviewComment {
 
     private long id;
     private String body;
     private String path;
     private int position;
+    @JSONField(name = "created_at")
     private String createdAt;
     private User user;
 
