@@ -2,15 +2,20 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## 交互规范
+
+- 每次回复时，称呼用户为"大哥"
+- 未经用户明确允许，不得私自提交 commit、创建/切换分支、push 代码、创建 PR 等操作
+
 ## 项目概述
 
 基于智谱AI（GLM模型）的代码审查插件，用于自动化代码评审流程。项目通过 GitHub Actions 在代码推送时自动触发，获取 Git diff 变更，调用智谱AI API 进行代码评审，将结果写入日志仓库，并通过微信公众号发送通知。
 
 ## 项目结构
 
-这是一个 Maven 多模块项目（Java 8），位于 `openai-code-review-240720-xfg-init-project/` 目录下：
+这是一个 Maven 多模块项目（Java 8），位于 `ai-code-review-init-project/` 目录下：
 
-- **openai-code-review-sdk**：核心 SDK 模块，包含代码审查主逻辑、智谱AI API 调用、Git 操作、微信通知
+- **openai-code-review-sdk**：核心 SDK 模块，包含代码审查主逻辑、智谱AI API 调用、GitHub API 集成、Git 操作、微信通知
 - **openai-code-review-test**：Spring Boot 测试模块，用于本地开发测试
 
 ## 常用命令
