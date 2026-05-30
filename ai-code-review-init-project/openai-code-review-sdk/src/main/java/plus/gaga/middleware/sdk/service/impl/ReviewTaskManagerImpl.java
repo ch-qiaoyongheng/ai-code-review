@@ -1,0 +1,90 @@
+package plus.gaga.middleware.sdk.service.impl;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import plus.gaga.middleware.sdk.OpenAiCodeReview;
+import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
+import plus.gaga.middleware.sdk.context.ContextCollector;
+import plus.gaga.middleware.sdk.service.ReviewTaskManager;
+
+import javax.annotation.PreDestroy;
+import java.util.Map;
+import java.util.concurrent.*;
+
+@Service
+public class ReviewTaskManagerImpl implements ReviewTaskManager {
+
+    private final ExecutorService executor;
+    private final Map<String, ReviewTask> taskMap;
+    private final String codeToken;
+
+    public ReviewTaskManagerImpl(@Value("${review.code-token:}") String codeToken) {
+        this.executor = Executors.newFixedThreadPool(3);
+        this.taskMap = new ConcurrentHashMap<>();
+        this.codeToken = codeToken;
+    }
+
+    @Override
+    public String submitTask(String repoOwner, String repoName, int prNumber,
+                             ContextCollector contextCollector,
+                             HierarchicalAnalyzer analyzer) {
+        String taskId = generateTaskId(repoOwner, repoName, prNumber);
+        ReviewTask task = new ReviewTask(taskId, repoOwner, repoName, prNumber);
+        task.setStatus(TaskStatus.PENDING);
+        taskMap.put(taskId, task);
+
+        executor.submit(() -> {
+            try {
+                task.setStatus(TaskStatus.RUNNING);
+                task.setStartTime(System.currentTimeMillis());
+
+                // 收集上下文
+                ContextCollector.FullContext context = contextCollector.collect();
+
+                // 执行分析
+                HierarchicalAnalyzer.LayeredAnalysisResult result = analyzer.analyzeSmart(context);
+
+                task.setResult(result);
+                task.setStatus(TaskStatus.COMPLETED);
+                task.setEndTime(System.currentTimeMillis());
+
+                // 写入日志
+                try {
+                    String markdown = result.toMarkdown();
+                    String logUrl = OpenAiCodeReview.writeLog(codeToken, markdown);
+                    task.setLogUrl(logUrl);
+                    System.out.println("日志已保存: " + logUrl);
+                } catch (Exception e) {
+                    System.err.println("写入日志失败: " + e.getMessage());
+                }
+
+            } catch (Exception e) {
+                task.setStatus(TaskStatus.FAILED);
+                task.setErrorMessage(e.getMessage());
+                task.setEndTime(System.currentTimeMillis());
+            }
+        });
+
+        return taskId;
+    }
+
+    @Override
+    public ReviewTask getTask(String taskId) {
+        return taskMap.get(taskId);
+    }
+
+    @Override
+    public Map<String, ReviewTask> getAllTasks() {
+        return taskMap;
+    }
+
+    @PreDestroy
+    @Override
+    public void shutdown() {
+        executor.shutdown();
+    }
+
+    private String generateTaskId(String owner, String repo, int prNumber) {
+        return owner + "/" + repo + "/pr/" + prNumber + "/" + System.currentTimeMillis();
+    }
+}
