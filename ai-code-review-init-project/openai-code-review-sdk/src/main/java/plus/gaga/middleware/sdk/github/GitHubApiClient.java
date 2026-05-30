@@ -52,6 +52,111 @@ public class GitHubApiClient {
     }
 
     /**
+     * 获取仓库中的文件内容
+     */
+    public String getFileContent(String owner, String repo, String path) throws Exception {
+        String urlStr = String.format("%s/repos/%s/%s/contents/%s", API_BASE, owner, repo, path);
+        URL url = new URL(urlStr);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod("GET");
+        conn.setRequestProperty("Authorization", "Bearer " + token);
+        conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
+        conn.setRequestProperty("User-Agent", "OpenAI-Code-Review");
+
+        int responseCode = conn.getResponseCode();
+        if (responseCode == 404) {
+            return null; // 文件不存在
+        }
+        if (responseCode != 200) {
+            throw new RuntimeException("获取文件失败，状态码: " + responseCode);
+        }
+
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+            StringBuilder content = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                content.append(line);
+            }
+
+            // 解析 base64 编码的内容
+            JSONObject json = JSON.parseObject(content.toString());
+            String encodedContent = json.getString("content");
+            if (encodedContent == null || encodedContent.isEmpty()) {
+                return null;
+            }
+
+            // Base64 解码
+            return new String(java.util.Base64.getMimeDecoder().decode(encodedContent), StandardCharsets.UTF_8);
+        }
+    }
+
+    /**
+     * 创建或更新仓库中的文件
+     */
+    public void createOrUpdateFile(String owner, String repo, String path, String content, String message) throws Exception {
+        // 先获取文件的 SHA（如果存在）
+        String sha = getFileSha(owner, repo, path);
+
+        String urlStr = String.format("%s/repos/%s/%s/contents/%s", API_BASE, owner, repo, path);
+        URL url = new URL(urlStr);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod("PUT");
+        conn.setRequestProperty("Authorization", "Bearer " + token);
+        conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
+        conn.setRequestProperty("Content-Type", "application/json; utf-8");
+        conn.setRequestProperty("User-Agent", "OpenAI-Code-Review");
+        conn.setDoOutput(true);
+
+        // 构建请求体
+        JSONObject body = new JSONObject();
+        body.put("message", message);
+        body.put("content", java.util.Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8)));
+        if (sha != null) {
+            body.put("sha", sha);
+        }
+
+        try (java.io.OutputStream os = conn.getOutputStream()) {
+            os.write(body.toJSONString().getBytes(StandardCharsets.UTF_8));
+        }
+
+        int responseCode = conn.getResponseCode();
+        if (responseCode != 200 && responseCode != 201) {
+            throw new RuntimeException("创建/更新文件失败，状态码: " + responseCode);
+        }
+    }
+
+    /**
+     * 获取文件的 SHA 值
+     */
+    private String getFileSha(String owner, String repo, String path) throws Exception {
+        String urlStr = String.format("%s/repos/%s/%s/contents/%s", API_BASE, owner, repo, path);
+        URL url = new URL(urlStr);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setRequestMethod("GET");
+        conn.setRequestProperty("Authorization", "Bearer " + token);
+        conn.setRequestProperty("Accept", "application/vnd.github.v3+json");
+        conn.setRequestProperty("User-Agent", "OpenAI-Code-Review");
+
+        int responseCode = conn.getResponseCode();
+        if (responseCode == 404) {
+            return null;
+        }
+        if (responseCode != 200) {
+            return null;
+        }
+
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8))) {
+            StringBuilder content = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                content.append(line);
+            }
+            JSONObject json = JSON.parseObject(content.toString());
+            return json.getString("sha");
+        }
+    }
+
+    /**
      * 获取 PR 基本信息
      */
     public PullRequestInfo getPullRequest(String owner, String repo, int prNumber) throws Exception {

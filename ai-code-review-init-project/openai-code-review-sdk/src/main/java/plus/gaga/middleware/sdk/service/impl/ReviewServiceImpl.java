@@ -1,5 +1,8 @@
 package plus.gaga.middleware.sdk.service.impl;
 
+import com.alibaba.fastjson2.JSON;
+import com.alibaba.fastjson2.JSONArray;
+import com.alibaba.fastjson2.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
@@ -13,12 +16,20 @@ import plus.gaga.middleware.sdk.github.GitHubApiClient;
 import plus.gaga.middleware.sdk.service.ReviewService;
 import plus.gaga.middleware.sdk.service.ReviewTaskManager;
 
+import javax.annotation.PostConstruct;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 public class ReviewServiceImpl implements ReviewService {
 
+    private static final String LOG_REPO_URL = "https://github.com/Qiao0019/openAI-code-review-log.git";
+    private static final String INDEX_FILE = "review-index.json";
+
     private final ReviewTaskManager taskManager;
+    private final Map<String, String> reviewHistoryMap = new ConcurrentHashMap<>();
 
     @Value("${review.zhipu-api-key:}")
     private String zhipuApiKey;
@@ -28,6 +39,14 @@ public class ReviewServiceImpl implements ReviewService {
 
     public ReviewServiceImpl(ReviewTaskManager taskManager) {
         this.taskManager = taskManager;
+    }
+
+    /**
+     * 服务启动时从日志仓库加载审查索引
+     */
+    @PostConstruct
+    public void init() {
+        loadIndexFromRepo();
     }
 
     @Override
@@ -43,7 +62,42 @@ public class ReviewServiceImpl implements ReviewService {
         HierarchicalAnalyzer analyzer = new HierarchicalAnalyzer(zhipuApiKey);
 
         // 提交任务
-        return taskManager.submitTask(owner, repo, prNumber, contextCollector, analyzer);
+        String taskId = taskManager.submitTask(owner, repo, prNumber, contextCollector, analyzer);
+
+        // 保存审查记录
+        String historyKey = buildHistoryKey(repoUrl, prNumber);
+        reviewHistoryMap.put(historyKey, taskId);
+
+        // 异步保存索引到日志仓库
+        new Thread(this::saveIndexToRepo).start();
+
+        return taskId;
+    }
+
+    @Override
+    public Map<String, Object> getReviewHistory(String repoUrl, int prNumber) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        String historyKey = buildHistoryKey(repoUrl, prNumber);
+        String taskId = reviewHistoryMap.get(historyKey);
+
+        if (taskId == null) {
+            result.put("hasHistory", false);
+            return result;
+        }
+
+        ReviewTaskManager.ReviewTask task = taskManager.getTask(taskId);
+        if (task == null || task.getStatus() != ReviewTaskManager.TaskStatus.COMPLETED) {
+            result.put("hasHistory", false);
+            return result;
+        }
+
+        result.put("hasHistory", true);
+        result.put("taskId", taskId);
+        return result;
+    }
+
+    private String buildHistoryKey(String repoUrl, int prNumber) {
+        return repoUrl + "#" + prNumber;
     }
 
     @Override
@@ -296,5 +350,89 @@ public class ReviewServiceImpl implements ReviewService {
             throw new IllegalArgumentException("无效的 GitHub 仓库地址: " + repoUrl);
         }
         return new String[]{parts[parts.length - 2], parts[parts.length - 1]};
+    }
+
+    /**
+     * 从日志仓库加载审查索引（通过 GitHub API）
+     */
+    private void loadIndexFromRepo() {
+        try {
+            GitHubApiClient client = new GitHubApiClient(codeToken);
+            String content = client.getFileContent("Qiao0019", "openAI-code-review-log", INDEX_FILE);
+
+            if (content != null && !content.isEmpty()) {
+                JSONArray array = JSON.parseArray(content);
+                for (int i = 0; i < array.size(); i++) {
+                    JSONObject obj = array.getJSONObject(i);
+                    String key = buildHistoryKey(obj.getString("repoUrl"), obj.getIntValue("prNumber"));
+                    reviewHistoryMap.put(key, obj.getString("taskId"));
+                }
+                System.out.println("已加载 " + reviewHistoryMap.size() + " 条审查记录");
+            } else {
+                System.out.println("审查索引文件不存在，将创建新索引");
+            }
+        } catch (Exception e) {
+            System.out.println("加载审查索引失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 保存审查索引到日志仓库（通过 GitHub API）
+     */
+    private void saveIndexToRepo() {
+        try {
+            // 构建索引数据
+            JSONArray array = new JSONArray();
+            for (Map.Entry<String, String> entry : reviewHistoryMap.entrySet()) {
+                String[] parts = entry.getKey().split("#");
+                if (parts.length == 2) {
+                    JSONObject obj = new JSONObject();
+                    obj.put("repoUrl", parts[0]);
+                    obj.put("prNumber", Integer.parseInt(parts[1]));
+                    obj.put("taskId", entry.getValue());
+                    array.add(obj);
+                }
+            }
+
+            GitHubApiClient client = new GitHubApiClient(codeToken);
+            client.createOrUpdateFile(
+                    "Qiao0019", "openAI-code-review-log", INDEX_FILE,
+                    array.toJSONString(),
+                    "Update review index"
+            );
+
+            System.out.println("审查索引已保存到日志仓库");
+        } catch (Exception e) {
+            System.out.println("保存审查索引失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 读取文件内容
+     */
+    private String readFileContent(File file) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line);
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 删除目录
+     */
+    private void deleteDirectory(File dir) {
+        if (dir.isDirectory()) {
+            File[] children = dir.listFiles();
+            if (children != null) {
+                for (File child : children) {
+                    deleteDirectory(child);
+                }
+            }
+        }
+        dir.delete();
     }
 }
