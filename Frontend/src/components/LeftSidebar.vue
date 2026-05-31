@@ -19,10 +19,12 @@ import {
   AddOutline,
   TrashOutline,
   GitNetworkOutline,
-  CheckmarkOutline
+  CheckmarkOutline,
+  LogoWechat
 } from '@vicons/ionicons5'
 import { useReviewStore } from '@/stores/review'
 import PRList from './PRList.vue'
+import WeChatConfig from './WeChatConfig.vue'
 
 const props = defineProps({
   collapsed: {
@@ -54,6 +56,11 @@ const menuOptions = computed(() => [
     label: '配置GitHub仓库',
     key: 'config',
     icon: () => h(NIcon, null, { default: () => h(SettingsOutline) })
+  },
+  {
+    label: '配置微信公众号',
+    key: 'wechat',
+    icon: () => h(NIcon, null, { default: () => h(LogoWechat) })
   }
 ])
 
@@ -144,6 +151,11 @@ watch(activeKey, (newKey) => {
     <!-- PR 列表 -->
     <div class="pr-section" v-if="!collapsed && activeKey === 'prs'">
       <PRList />
+    </div>
+
+    <!-- 微信公众号配置 -->
+    <div class="wechat-section" v-if="!collapsed && activeKey === 'wechat'">
+      <WeChatConfig />
     </div>
 
     <!-- 配置面板 -->
@@ -284,6 +296,12 @@ watch(activeKey, (newKey) => {
   flex: 1;
   padding: $spacing-lg;
   overflow: hidden;
+}
+
+.wechat-section {
+  flex: 1;
+  padding: $spacing-lg;
+  overflow-y: auto;
 }
 
 .config-content {

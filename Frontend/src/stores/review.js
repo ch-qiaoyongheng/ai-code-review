@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { getPullRequests, getPRDetails, startReview, getReviewStatus, getReviewResult, getReviewHistory, getRepoList, addRepo, deleteRepo } from '@/api'
+import { getPullRequests, getPRDetails, startReview, getReviewStatus, getReviewResult, getReviewHistory, getRepoList, addRepo, deleteRepo, getGitHubFileContent } from '@/api'
 import { setStorage, getStorage, saveHistory, getHistory } from '@/utils/storage'
 
 export const useReviewStore = defineStore('review', () => {
@@ -17,6 +17,12 @@ export const useReviewStore = defineStore('review', () => {
   const progress = ref(0)
   const currentFile = ref('')
   const repoList = ref([])
+  const wechatConfig = ref(getStorage('wechatConfig', {
+    appId: 'wx57683ec896c40e71',
+    secret: '975acfc460a96eaaabaf03b45ba2c3da',
+    templateId: 'RRK7Jh1jF5iN5dlVfk-WqXQORVsbqumsQEabQhGaIws',
+    openId: 'oia6s2BIDhd78JioVHzCNwzMspl0'
+  }))
 
   // 计算属性
   const isAnalyzing = computed(() => loading.value && reviewStatus.value !== 'completed')
@@ -50,6 +56,28 @@ export const useReviewStore = defineStore('review', () => {
     }
   }
 
+  // 从 GitHub 仓库读取 JSON 结果
+  const loadFromGitHub = async (jsonUrl) => {
+    try {
+      // 解析 GitHub URL
+      // 格式: https://github.com/Qiao0019/openAI-code-review-log/blob/main/2026-05-31/h04TrGvdm71x.json
+      const urlParts = jsonUrl.replace('https://github.com/', '').split('/')
+      if (urlParts.length < 5) {
+        throw new Error('Invalid GitHub URL')
+      }
+
+      const owner = urlParts[0]
+      const repo = urlParts[1]
+      const path = urlParts.slice(4).join('/') // 去掉 blob/main 部分
+
+      const jsonData = await getGitHubFileContent(owner, repo, path)
+      return jsonData
+    } catch (err) {
+      console.error('从 GitHub 读取 JSON 失败:', err)
+      return null
+    }
+  }
+
   // 检查 PR 是否有历史审查记录
   const checkAndLoadHistory = async () => {
     if (!repoUrl.value || !prNumber.value) return false
@@ -66,6 +94,15 @@ export const useReviewStore = defineStore('review', () => {
         if (resultData.code === 200) {
           reviewResult.value = resultData.data
           reviewStatus.value = 'completed'
+
+          // 如果有 jsonUrl，尝试从 GitHub 读取最新结果
+          if (resultData.data.jsonUrl) {
+            const githubData = await loadFromGitHub(resultData.data.jsonUrl)
+            if (githubData) {
+              reviewResult.value = githubData
+            }
+          }
+
           return true
         }
       }
@@ -207,6 +244,14 @@ export const useReviewStore = defineStore('review', () => {
       try {
         const resultData = await getReviewResult(historyItem.id)
         reviewResult.value = resultData.data
+
+        // 如果有 jsonUrl，尝试从 GitHub 读取最新结果
+        if (resultData.data.jsonUrl) {
+          const githubData = await loadFromGitHub(resultData.data.jsonUrl)
+          if (githubData) {
+            reviewResult.value = githubData
+          }
+        }
       } catch (err) {
         error.value = '加载历史结果失败'
       }
@@ -257,6 +302,12 @@ export const useReviewStore = defineStore('review', () => {
     }
   }
 
+  // 保存微信公众号配置
+  const saveWechatConfig = (config) => {
+    wechatConfig.value = config
+    setStorage('wechatConfig', config)
+  }
+
   // 删除仓库
   const removeRepo = async (id) => {
     try {
@@ -286,6 +337,7 @@ export const useReviewStore = defineStore('review', () => {
     progress,
     currentFile,
     repoList,
+    wechatConfig,
 
     // 计算属性
     isAnalyzing,
@@ -298,10 +350,12 @@ export const useReviewStore = defineStore('review', () => {
     startReviewProcess,
     checkAndLoadHistory,
     loadFromHistory,
+    loadFromGitHub,
     reset,
     clearHistory,
     loadRepoList,
     addNewRepo,
-    removeRepo
+    removeRepo,
+    saveWechatConfig
   }
 })
