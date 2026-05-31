@@ -19,13 +19,15 @@ import {
   AlertCircleOutline,
   DocumentTextOutline,
   ShieldCheckmarkOutline,
-  BulbOutline
+  BulbOutline,
+  CodeOutline
 } from '@vicons/ionicons5'
 import { useReviewStore } from '@/stores/review'
 import ConfigPanel from './ConfigPanel.vue'
 import ChangeSummary from './ChangeSummary.vue'
 import RiskAnalysis from './RiskAnalysis.vue'
 import ImprovementSuggestions from './ImprovementSuggestions.vue'
+import CodeChanges from './CodeChanges.vue'
 
 const reviewStore = useReviewStore()
 
@@ -79,6 +81,24 @@ watch(
           </div>
         </div>
       </NCard>
+
+      <!-- 等待时可以浏览代码变更 -->
+      <div v-if="reviewStore.repoUrl && reviewStore.prNumber" class="code-changes-section">
+        <NTabs v-model:value="activeTab" type="line" animated>
+          <NTabPane name="changes" tab="代码变更">
+            <template #tab>
+              <div class="tab-label">
+                <NIcon><CodeOutline /></NIcon>
+                <span>代码变更</span>
+              </div>
+            </template>
+            <CodeChanges
+              :repo-url="reviewStore.repoUrl"
+              :pr-number="reviewStore.prNumber"
+            />
+          </NTabPane>
+        </NTabs>
+      </div>
     </div>
 
     <!-- 错误提示 -->
@@ -129,6 +149,19 @@ watch(
           </template>
           <ImprovementSuggestions :data="reviewStore.reviewResult.suggestions" />
         </NTabPane>
+
+        <NTabPane name="changes" tab="代码变更">
+          <template #tab>
+            <div class="tab-label">
+              <NIcon><CodeOutline /></NIcon>
+              <span>代码变更</span>
+            </div>
+          </template>
+          <CodeChanges
+            :repo-url="reviewStore.repoUrl"
+            :pr-number="reviewStore.prNumber"
+          />
+        </NTabPane>
       </NTabs>
     </div>
 
@@ -175,8 +208,35 @@ watch(
   flex: 1;
   padding: $spacing-2xl;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: $spacing-xl;
+  overflow: hidden;
+}
+
+.code-changes-section {
+  width: 100%;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.code-changes-section :deep(.n-tabs) {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.code-changes-section :deep(.n-tabs-content) {
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.code-changes-section :deep(.n-tab-pane) {
+  height: 100%;
+  overflow: hidden;
 }
 
 .analyzing-card {
@@ -266,6 +326,26 @@ watch(
   display: flex;
   flex-direction: column;
   padding-left: $spacing-lg;
+  min-height: 0;
+}
+
+.result-section :deep(.n-tabs) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.result-section :deep(.n-tabs-content) {
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.result-section :deep(.n-tab-pane) {
+  height: 100%;
+  overflow: hidden;
 }
 
 .tab-label {

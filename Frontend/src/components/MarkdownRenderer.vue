@@ -106,8 +106,8 @@ onMounted(() => {
 
 .markdown-body {
   font-family: $font-sans;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 13px;
+  line-height: 1.5;
   color: $text-primary;
 
   h1, h2, h3, h4, h5, h6 {
@@ -140,7 +140,7 @@ onMounted(() => {
 
   p {
     margin-top: 0;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
 
   a {
@@ -169,16 +169,16 @@ onMounted(() => {
 
   ul, ol {
     margin-top: 0;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
     padding-left: 2em;
   }
 
   li {
-    margin-top: 0.25em;
+    margin-top: 0.2em;
   }
 
   li + li {
-    margin-top: 0.25em;
+    margin-top: 0.2em;
   }
 
   code {

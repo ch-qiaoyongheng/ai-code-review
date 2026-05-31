@@ -22,4 +22,12 @@ public interface PRService {
      * @return PR 详情（含文件变更）
      */
     Map<String, Object> getPRDetails(String repoUrl, int prNumber);
+
+    /**
+     * 获取 PR 的代码变更（用于前端展示）
+     * @param repoUrl 仓库地址
+     * @param prNumber PR 编号
+     * @return 代码变更数据
+     */
+    Map<String, Object> getPRChanges(String repoUrl, int prNumber);
 }
