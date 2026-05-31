@@ -33,7 +33,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final ReviewTaskManager taskManager;
     private final Map<String, String> reviewHistoryMap = new ConcurrentHashMap<>();
 
-    @Autowired
+    @Autowired(required = false)
     private ReviewRecordService reviewRecordService;
 
     @Value("${review.zhipu-api-key:}")
@@ -74,11 +74,13 @@ public class ReviewServiceImpl implements ReviewService {
         reviewHistoryMap.put(historyKey, taskId);
 
         // 保存审查记录到数据库
-        try {
-            String prTitle = owner + "/" + repo + " PR #" + prNumber;
-            reviewRecordService.saveRecord(repoUrl, prNumber, prTitle, taskId);
-        } catch (Exception e) {
-            System.out.println("保存审查记录到数据库失败: " + e.getMessage());
+        if (reviewRecordService != null) {
+            try {
+                String prTitle = owner + "/" + repo + " PR #" + prNumber;
+                reviewRecordService.saveRecord(repoUrl, prNumber, prTitle, taskId);
+            } catch (Exception e) {
+                System.out.println("保存审查记录到数据库失败: " + e.getMessage());
+            }
         }
 
         // 异步保存索引到日志仓库
@@ -92,15 +94,17 @@ public class ReviewServiceImpl implements ReviewService {
         Map<String, Object> result = new LinkedHashMap<>();
 
         // 优先从数据库查询
-        try {
-            Map<String, Object> dbRecord = reviewRecordService.getRecord(repoUrl, prNumber);
-            if (dbRecord != null && "completed".equals(dbRecord.get("status"))) {
-                result.put("hasHistory", true);
-                result.put("taskId", dbRecord.get("taskId"));
-                return result;
+        if (reviewRecordService != null) {
+            try {
+                Map<String, Object> dbRecord = reviewRecordService.getRecord(repoUrl, prNumber);
+                if (dbRecord != null && "completed".equals(dbRecord.get("status"))) {
+                    result.put("hasHistory", true);
+                    result.put("taskId", dbRecord.get("taskId"));
+                    return result;
+                }
+            } catch (Exception e) {
+                System.out.println("从数据库查询历史记录失败: " + e.getMessage());
             }
-        } catch (Exception e) {
-            System.out.println("从数据库查询历史记录失败: " + e.getMessage());
         }
 
         // 降级到内存查询
@@ -130,13 +134,15 @@ public class ReviewServiceImpl implements ReviewService {
     @Override
     public Map<String, Object> getReviewResult(String taskId) {
         // 优先从数据库查询已保存的结果
-        try {
-            Map<String, Object> dbRecord = reviewRecordService.getRecordByTaskId(taskId);
-            if (dbRecord != null && "completed".equals(dbRecord.get("status")) && dbRecord.get("resultJson") != null) {
-                return JSON.parseObject((String) dbRecord.get("resultJson"), Map.class);
+        if (reviewRecordService != null) {
+            try {
+                Map<String, Object> dbRecord = reviewRecordService.getRecordByTaskId(taskId);
+                if (dbRecord != null && "completed".equals(dbRecord.get("status")) && dbRecord.get("resultJson") != null) {
+                    return JSON.parseObject((String) dbRecord.get("resultJson"), Map.class);
+                }
+            } catch (Exception e) {
+                System.out.println("从数据库查询审查结果失败: " + e.getMessage());
             }
-        } catch (Exception e) {
-            System.out.println("从数据库查询审查结果失败: " + e.getMessage());
         }
 
         // 从内存任务获取结果
@@ -157,10 +163,12 @@ public class ReviewServiceImpl implements ReviewService {
         Map<String, Object> frontendResult = convertToFrontendFormat(result, task.getContext());
 
         // 保存结果到数据库
-        try {
-            reviewRecordService.updateResult(taskId, JSON.toJSONString(frontendResult));
-        } catch (Exception e) {
-            System.out.println("保存审查结果到数据库失败: " + e.getMessage());
+        if (reviewRecordService != null) {
+            try {
+                reviewRecordService.updateResult(taskId, JSON.toJSONString(frontendResult));
+            } catch (Exception e) {
+                System.out.println("保存审查结果到数据库失败: " + e.getMessage());
+            }
         }
 
         return frontendResult;

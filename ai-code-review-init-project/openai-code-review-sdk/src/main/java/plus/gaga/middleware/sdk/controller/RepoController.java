@@ -1,5 +1,6 @@
 package plus.gaga.middleware.sdk.controller;
 
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.*;
 import plus.gaga.middleware.sdk.service.RepoService;
 
@@ -9,6 +10,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/repo")
+@ConditionalOnProperty(name = "spring.datasource.url")
 public class RepoController {
 
     private final RepoService repoService;

@@ -6,6 +6,39 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - 每次回复时，称呼用户为"大哥"
 - 未经用户明确允许，不得私自提交 commit、创建/切换分支、push 代码、创建 PR 等操作
+- 完成代码修改后，需要提供以下内容供用户参考：
+  1. **分支名称**：`type/short-description` 格式（如 `fix/github-actions-mapper-error`）
+  2. **PR 标题**：简明扼要，格式 `type(scope): description`
+  3. **Commit Message**：详细说明问题、原因、解决方案
+
+### 提交规范
+
+**分支命名规则：**
+- `feat/xxx` - 新功能
+- `fix/xxx` - Bug 修复
+- `refactor/xxx` - 重构
+- `docs/xxx` - 文档更新
+- `test/xxx` - 测试相关
+
+**Commit Message 格式：**
+```
+type(scope): 简短描述
+
+问题：xxx
+原因：xxx
+解决：xxx
+
+- 改动点1
+- 改动点2
+```
+
+**type 类型：**
+- `feat` - 新功能
+- `fix` - Bug 修复
+- `refactor` - 重构
+- `docs` - 文档
+- `test` - 测试
+- `chore` - 构建/工具
 
 ## 项目概述
 
