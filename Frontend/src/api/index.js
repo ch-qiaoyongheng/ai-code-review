@@ -68,6 +68,20 @@ export const getPRDetails = (repoUrl, prNumber) => {
 }
 
 /**
+ * 获取 PR 的代码变更
+ * @param {string} repoUrl - 仓库地址
+ * @param {number} prNumber - PR 编号
+ * @returns {Promise} 代码变更数据
+ */
+export const getPRChanges = (repoUrl, prNumber) => {
+  return request({
+    url: '/pr/changes',
+    method: 'get',
+    params: { repoUrl, prNumber }
+  })
+}
+
+/**
  * 开始代码评审
  * @param {object} data - 评审参数
  * @param {string} data.repoUrl - 仓库地址

@@ -52,4 +52,22 @@ public class PRController {
         }
         return result;
     }
+
+    /**
+     * 获取 PR 的代码变更（用于前端展示）
+     */
+    @GetMapping("/api/pr/changes")
+    public Map<String, Object> getPRChanges(@RequestParam String repoUrl,
+                                            @RequestParam int prNumber) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            Map<String, Object> changes = prService.getPRChanges(repoUrl, prNumber);
+            result.put("code", 200);
+            result.put("data", changes);
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("message", e.getMessage());
+        }
+        return result;
+    }
 }

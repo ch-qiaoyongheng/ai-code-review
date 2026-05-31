@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { getPullRequests, getPRDetails, startReview, getReviewStatus, getReviewResult, getReviewHistory, getRepoList, addRepo, deleteRepo, getGitHubFileContent } from '@/api'
+import { getPullRequests, getPRDetails, getPRChanges, startReview, getReviewStatus, getReviewResult, getReviewHistory, getRepoList, addRepo, deleteRepo, getGitHubFileContent } from '@/api'
 import { setStorage, getStorage, saveHistory, getHistory } from '@/utils/storage'
 
 export const useReviewStore = defineStore('review', () => {
@@ -18,6 +18,9 @@ export const useReviewStore = defineStore('review', () => {
   const currentFile = ref('')
   const currentStatusText = ref('')
   const repoList = ref([])
+  const codeChanges = ref(null)
+  const codeChangesLoading = ref(false)
+  const codeChangesError = ref(null)
   let progressTimer = null
   const wechatConfig = ref(getStorage('wechatConfig', {
     appId: 'wx57683ec896c40e71',
@@ -195,6 +198,9 @@ export const useReviewStore = defineStore('review', () => {
     // 启动进度动画
     startProgressAnimation()
 
+    // 同时加载代码变更（不阻塞 AI 评审）
+    loadCodeChanges()
+
     try {
       const result = await startReview({
         repoUrl: repoUrl.value,
@@ -325,6 +331,9 @@ export const useReviewStore = defineStore('review', () => {
     progress.value = 0
     currentFile.value = ''
     currentStatusText.value = ''
+    codeChanges.value = null
+    codeChangesLoading.value = false
+    codeChangesError.value = null
     stopProgressAnimation()
   }
 
@@ -367,6 +376,27 @@ export const useReviewStore = defineStore('review', () => {
     setStorage('wechatConfig', config)
   }
 
+  // 加载代码变更
+  const loadCodeChanges = async () => {
+    if (!repoUrl.value || !prNumber.value) return
+
+    codeChangesLoading.value = true
+    codeChangesError.value = null
+
+    try {
+      const result = await getPRChanges(repoUrl.value, prNumber.value)
+      if (result.code === 200) {
+        codeChanges.value = result.data
+      } else {
+        codeChangesError.value = result.message || '获取代码变更失败'
+      }
+    } catch (err) {
+      codeChangesError.value = err.message || '获取代码变更失败'
+    } finally {
+      codeChangesLoading.value = false
+    }
+  }
+
   // 删除仓库
   const removeRepo = async (id) => {
     try {
@@ -398,6 +428,9 @@ export const useReviewStore = defineStore('review', () => {
     currentStatusText,
     repoList,
     wechatConfig,
+    codeChanges,
+    codeChangesLoading,
+    codeChangesError,
 
     // 计算属性
     isAnalyzing,
@@ -416,6 +449,7 @@ export const useReviewStore = defineStore('review', () => {
     loadRepoList,
     addNewRepo,
     removeRepo,
-    saveWechatConfig
+    saveWechatConfig,
+    loadCodeChanges
   }
 })
