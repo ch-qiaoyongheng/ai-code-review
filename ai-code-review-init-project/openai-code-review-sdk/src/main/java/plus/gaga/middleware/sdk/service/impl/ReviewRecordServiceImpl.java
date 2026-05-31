@@ -3,17 +3,18 @@ package plus.gaga.middleware.sdk.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.stereotype.Service;
 import plus.gaga.middleware.sdk.domain.entity.ReviewRecord;
 import plus.gaga.middleware.sdk.mapper.ReviewRecordMapper;
 import plus.gaga.middleware.sdk.service.ReviewRecordService;
 
+import javax.sql.DataSource;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 @Service
-@ConditionalOnProperty(name = "spring.datasource.url")
+@ConditionalOnBean(DataSource.class)
 public class ReviewRecordServiceImpl implements ReviewRecordService {
 
     @Autowired
