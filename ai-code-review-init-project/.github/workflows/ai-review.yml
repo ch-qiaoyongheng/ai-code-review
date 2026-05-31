@@ -57,6 +57,7 @@ jobs:
           CODE_TOKEN: ${{ secrets.CODE_TOKEN }}
           ZHIPU_API_KEY_SECRET: ${{ secrets.ZHIPU_API_KEY_SECRET }}
           SPRING_AUTOCONFIGURE_EXCLUDE: org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration,org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration,com.baomidou.mybatisplus.autoconfigure.MybatisPlusAutoConfiguration
+          SPRING_DATASOURCE_URL: ""
 
       - name: Trigger AI review
         id: trigger
