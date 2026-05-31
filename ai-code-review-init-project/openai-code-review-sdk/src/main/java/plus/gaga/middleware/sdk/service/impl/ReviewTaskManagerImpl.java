@@ -1,10 +1,12 @@
 package plus.gaga.middleware.sdk.service.impl;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import plus.gaga.middleware.sdk.OpenAiCodeReview;
 import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
 import plus.gaga.middleware.sdk.context.ContextCollector;
+import plus.gaga.middleware.sdk.service.ReviewRecordService;
 import plus.gaga.middleware.sdk.service.ReviewTaskManager;
 
 import javax.annotation.PreDestroy;
@@ -17,6 +19,9 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
     private final ExecutorService executor;
     private final Map<String, ReviewTask> taskMap;
     private final String codeToken;
+
+    @Autowired
+    private ReviewRecordService reviewRecordService;
 
     public ReviewTaskManagerImpl(@Value("${review.code-token:}") String codeToken) {
         this.executor = Executors.newFixedThreadPool(3);
@@ -38,6 +43,13 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                 task.setStatus(TaskStatus.RUNNING);
                 task.setStartTime(System.currentTimeMillis());
 
+                // 更新数据库状态
+                try {
+                    reviewRecordService.updateStatus(taskId, "running");
+                } catch (Exception e) {
+                    System.err.println("更新数据库状态失败: " + e.getMessage());
+                }
+
                 // 收集上下文
                 ContextCollector.FullContext context = contextCollector.collect();
 
@@ -48,6 +60,13 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                 task.setResult(result);
                 task.setStatus(TaskStatus.COMPLETED);
                 task.setEndTime(System.currentTimeMillis());
+
+                // 更新数据库状态
+                try {
+                    reviewRecordService.updateStatus(taskId, "completed");
+                } catch (Exception e) {
+                    System.err.println("更新数据库状态失败: " + e.getMessage());
+                }
 
                 // 写入日志
                 try {
@@ -63,6 +82,13 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                 task.setStatus(TaskStatus.FAILED);
                 task.setErrorMessage(e.getMessage());
                 task.setEndTime(System.currentTimeMillis());
+
+                // 更新数据库状态
+                try {
+                    reviewRecordService.updateStatus(taskId, "failed");
+                } catch (Exception ex) {
+                    System.err.println("更新数据库状态失败: " + ex.getMessage());
+                }
             }
         });
 
