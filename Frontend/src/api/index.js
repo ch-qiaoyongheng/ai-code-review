@@ -57,11 +57,11 @@ export const getPRDetails = (repoUrl, prNumber) => {
 }
 
 /**
- * 开始代码审查
- * @param {object} data - 审查参数
+ * 开始代码评审
+ * @param {object} data - 评审参数
  * @param {string} data.repoUrl - 仓库地址
  * @param {number} data.prNumber - PR 编号
- * @returns {Promise} 审查任务 ID
+ * @returns {Promise} 评审任务 ID
  */
 export const startReview = (data) => {
   return request({
@@ -72,9 +72,9 @@ export const startReview = (data) => {
 }
 
 /**
- * 获取审查状态
+ * 获取评审状态
  * @param {string} taskId - 任务 ID
- * @returns {Promise} 审查状态
+ * @returns {Promise} 评审状态
  */
 export const getReviewStatus = (taskId) => {
   return request({
@@ -85,9 +85,9 @@ export const getReviewStatus = (taskId) => {
 }
 
 /**
- * 获取审查结果
+ * 获取评审结果
  * @param {string} taskId - 任务 ID
- * @returns {Promise} 审查结果
+ * @returns {Promise} 评审结果
  */
 export const getReviewResult = (taskId) => {
   return request({
@@ -98,7 +98,7 @@ export const getReviewResult = (taskId) => {
 }
 
 /**
- * 查询 PR 的审查历史记录
+ * 查询 PR 的评审历史记录
  * @param {string} repoUrl - 仓库地址
  * @param {number} prNumber - PR 编号
  * @returns {Promise} 历史记录

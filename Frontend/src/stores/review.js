@@ -78,7 +78,7 @@ export const useReviewStore = defineStore('review', () => {
     }
   }
 
-  // 检查 PR 是否有历史审查记录
+  // 检查 PR 是否有历史评审记录
   const checkAndLoadHistory = async () => {
     if (!repoUrl.value || !prNumber.value) return false
 
@@ -119,7 +119,7 @@ export const useReviewStore = defineStore('review', () => {
     return false
   }
 
-  // 开始审查
+  // 开始评审
   const startReviewProcess = async () => {
     if (!repoUrl.value || !prNumber.value) {
       error.value = '请填写仓库地址和选择 PR'
@@ -130,7 +130,7 @@ export const useReviewStore = defineStore('review', () => {
     const hasHistory = await checkAndLoadHistory()
     if (hasHistory) return
 
-    // 没有历史记录，开始新的审查
+    // 没有历史记录，开始新的评审
     loading.value = true
     error.value = null
     reviewStatus.value = 'pending'
@@ -162,13 +162,13 @@ export const useReviewStore = defineStore('review', () => {
       // 开始轮询状态
       pollReviewStatus()
     } catch (err) {
-      error.value = err.message || '启动审查失败'
+      error.value = err.message || '启动评审失败'
       loading.value = false
       reviewStatus.value = 'failed'
     }
   }
 
-  // 轮询审查状态
+  // 轮询评审状态
   const pollReviewStatus = async () => {
     if (!taskId.value) return
 
@@ -187,7 +187,7 @@ export const useReviewStore = defineStore('review', () => {
         progress.value = calculateProgress(taskData)
 
         if (taskData.status === 'COMPLETED') {
-          // 获取审查结果
+          // 获取评审结果
           const resultData = await getReviewResult(taskId.value)
           reviewResult.value = resultData.data
           loading.value = false
@@ -195,7 +195,7 @@ export const useReviewStore = defineStore('review', () => {
           // 更新历史记录状态
           updateHistoryStatus(taskId.value, 'completed')
         } else if (taskData.status === 'FAILED') {
-          error.value = taskData.error || '审查失败'
+          error.value = taskData.error || '评审失败'
           loading.value = false
 
           // 更新历史记录状态
