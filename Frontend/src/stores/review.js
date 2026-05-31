@@ -21,15 +21,6 @@ export const useReviewStore = defineStore('review', () => {
   const codeChanges = ref(null)
   const codeChangesLoading = ref(false)
   const codeChangesError = ref(null)
-
-  // 三阶段进度状态
-  const changeSummaryProgress = ref(0)
-  const riskAnalysisProgress = ref(0)
-  const improvementSuggestionsProgress = ref(0)
-  const changeSummaryText = ref('')
-  const riskAnalysisText = ref('')
-  const improvementSuggestionsText = ref('')
-
   let progressTimer = null
   const wechatConfig = ref(getStorage('wechatConfig', {
     appId: 'wx57683ec896c40e71',
@@ -139,61 +130,38 @@ export const useReviewStore = defineStore('review', () => {
     return false
   }
 
-  // 启动进度动画（三阶段独立进度）
+  // 启动进度动画
   const startProgressAnimation = () => {
     // 清除之前的定时器
     if (progressTimer) {
       clearInterval(progressTimer)
     }
 
-    // 重置三阶段进度
-    changeSummaryProgress.value = 0
-    riskAnalysisProgress.value = 0
-    improvementSuggestionsProgress.value = 0
-    changeSummaryText.value = '正在进行变更总结...'
-    riskAnalysisText.value = '等待中'
-    improvementSuggestionsText.value = '等待中'
+    // 状态文案列表
+    const statusTexts = [
+      '正在生成变更总结...',
+      '正在进行风险分析...',
+      '正在生成改进建议...'
+    ]
 
-    // 当前阶段：0=变更总结，1=风险分析，2=改进建议
-    let currentStage = 0
-    let stageProgress = 0
+    let currentIndex = 0
+    progress.value = 1
+    currentStatusText.value = statusTexts[0]
 
-    // 每个阶段时长 80 秒，总共 240 秒（4 分钟）
-    // 每个阶段 33 步，每步间隔约 2424ms
-    const stageDuration = 80000 // 80 秒
-    const stepsPerStage = 33
-    const interval = stageDuration / stepsPerStage
+    // 总时长 4 分钟 = 240 秒，从 1 到 100 需要 99 步
+    // 每步间隔 = 240000ms / 99 ≈ 2424ms
+    const totalDuration = 240000 // 4 分钟
+    const steps = 99
+    const interval = totalDuration / steps
 
     progressTimer = setInterval(() => {
-      stageProgress++
-
-      if (currentStage === 0) {
-        // 变更总结阶段
-        changeSummaryProgress.value = Math.min(stageProgress * 3, 99)
-        if (stageProgress >= stepsPerStage) {
-          currentStage = 1
-          stageProgress = 0
-          changeSummaryProgress.value = 100
-          changeSummaryText.value = '已完成'
-          riskAnalysisText.value = '正在进行风险分析...'
-        }
-      } else if (currentStage === 1) {
-        // 风险分析阶段
-        riskAnalysisProgress.value = Math.min(stageProgress * 3, 99)
-        if (stageProgress >= stepsPerStage) {
-          currentStage = 2
-          stageProgress = 0
-          riskAnalysisProgress.value = 100
-          riskAnalysisText.value = '已完成'
-          improvementSuggestionsText.value = '正在生成改进建议...'
-        }
-      } else if (currentStage === 2) {
-        // 改进建议阶段
-        improvementSuggestionsProgress.value = Math.min(stageProgress * 3, 99)
-        if (stageProgress >= stepsPerStage) {
-          improvementSuggestionsProgress.value = 100
-          improvementSuggestionsText.value = '已完成'
-          clearInterval(progressTimer)
+      if (progress.value < 99) {
+        progress.value++
+        // 每 33 步切换一次状态文案（约 80 秒切换一次）
+        const newIndex = Math.floor(progress.value / 33)
+        if (newIndex !== currentIndex && newIndex < statusTexts.length) {
+          currentIndex = newIndex
+          currentStatusText.value = statusTexts[currentIndex]
         }
       }
     }, interval)
@@ -366,12 +334,6 @@ export const useReviewStore = defineStore('review', () => {
     codeChanges.value = null
     codeChangesLoading.value = false
     codeChangesError.value = null
-    changeSummaryProgress.value = 0
-    riskAnalysisProgress.value = 0
-    improvementSuggestionsProgress.value = 0
-    changeSummaryText.value = ''
-    riskAnalysisText.value = ''
-    improvementSuggestionsText.value = ''
     stopProgressAnimation()
   }
 
@@ -469,14 +431,6 @@ export const useReviewStore = defineStore('review', () => {
     codeChanges,
     codeChangesLoading,
     codeChangesError,
-
-    // 三阶段进度状态
-    changeSummaryProgress,
-    riskAnalysisProgress,
-    improvementSuggestionsProgress,
-    changeSummaryText,
-    riskAnalysisText,
-    improvementSuggestionsText,
 
     // 计算属性
     isAnalyzing,
