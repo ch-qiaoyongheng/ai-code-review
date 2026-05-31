@@ -60,17 +60,58 @@ watch(
             <NSpin size="large" />
           </div>
           <div class="analyzing-info">
-            <h3 class="analyzing-title">{{ reviewStore.currentStatusText || '正在分析中...' }}</h3>
-            <p class="analyzing-subtitle" v-if="reviewStore.currentFile">
-              当前处理: {{ reviewStore.currentFile }}
-            </p>
-            <NProgress
-              type="line"
-              :percentage="reviewStore.progress"
-              :show-indicator="true"
-              :border-radius="4"
-              class="progress-bar"
-            />
+            <h3 class="analyzing-title">AI 正在分析中...</h3>
+
+            <!-- 三阶段进度条 -->
+            <div class="progress-stages">
+              <!-- 变更总结 -->
+              <div class="progress-stage">
+                <div class="stage-header">
+                  <span class="stage-label">变更总结</span>
+                  <span class="stage-status">{{ reviewStore.changeSummaryText }}</span>
+                </div>
+                <NProgress
+                  type="line"
+                  :percentage="reviewStore.changeSummaryProgress"
+                  :show-indicator="false"
+                  :border-radius="4"
+                  :status="reviewStore.changeSummaryProgress === 100 ? 'success' : 'default'"
+                  class="stage-progress"
+                />
+              </div>
+
+              <!-- 风险分析 -->
+              <div class="progress-stage">
+                <div class="stage-header">
+                  <span class="stage-label">风险分析</span>
+                  <span class="stage-status">{{ reviewStore.riskAnalysisText }}</span>
+                </div>
+                <NProgress
+                  type="line"
+                  :percentage="reviewStore.riskAnalysisProgress"
+                  :show-indicator="false"
+                  :border-radius="4"
+                  :status="reviewStore.riskAnalysisProgress === 100 ? 'success' : 'default'"
+                  class="stage-progress"
+                />
+              </div>
+
+              <!-- 改进建议 -->
+              <div class="progress-stage">
+                <div class="stage-header">
+                  <span class="stage-label">改进建议</span>
+                  <span class="stage-status">{{ reviewStore.improvementSuggestionsText }}</span>
+                </div>
+                <NProgress
+                  type="line"
+                  :percentage="reviewStore.improvementSuggestionsProgress"
+                  :show-indicator="false"
+                  :border-radius="4"
+                  :status="reviewStore.improvementSuggestionsProgress === 100 ? 'success' : 'default'"
+                  class="stage-progress"
+                />
+              </div>
+            </div>
           </div>
         </div>
         <div class="analyzing-animation">
@@ -264,17 +305,39 @@ watch(
   font-size: 18px;
   font-weight: 600;
   color: $text-primary;
-  margin-bottom: $spacing-sm;
-}
-
-.analyzing-subtitle {
-  font-size: 13px;
-  color: $text-secondary;
   margin-bottom: $spacing-lg;
-  font-family: $font-code;
 }
 
-.progress-bar {
+.progress-stages {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: $spacing-md;
+}
+
+.progress-stage {
+  width: 100%;
+}
+
+.stage-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $spacing-xs;
+}
+
+.stage-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.stage-status {
+  font-size: 12px;
+  color: $text-secondary;
+}
+
+.stage-progress {
   width: 100%;
 }
 
