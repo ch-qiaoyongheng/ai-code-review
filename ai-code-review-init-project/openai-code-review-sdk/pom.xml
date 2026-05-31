@@ -131,49 +131,16 @@
                 </configuration>
             </plugin>
             <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-shade-plugin</artifactId>
-                <version>3.4.1</version>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <version>2.7.12</version>
                 <executions>
                     <execution>
-                        <phase>package</phase>
                         <goals>
-                            <goal>shade</goal>
+                            <goal>repackage</goal>
                         </goals>
                     </execution>
                 </executions>
-                <configuration>
-                    <artifactSet>
-                        <includes>
-                            <include>com.google.guava:guava:jar:</include>
-                            <include>com.alibaba.fastjson2:fastjson2:jar:</include>
-                            <include>org.slf4j:slf4j-api:jar:</include>
-                            <include>org.slf4j:slf4j-simple:jar:</include>
-                            <include>com.auth0:java-jwt:jar:</include>
-                            <include>com.fasterxml.jackson.core:jackson-core:</include>
-                            <include>com.fasterxml.jackson.core:jackson-databind:</include>
-                            <include>com.fasterxml.jackson.core:jackson-annotations:</include>
-                            <include>org.eclipse.jgit:org.eclipse.jgit:</include>
-                            <include>org.springframework.boot:spring-boot-starter-web:</include>
-                            <include>org.springframework.boot:spring-boot-starter:</include>
-                            <include>org.springframework.boot:spring-boot:</include>
-                            <include>org.springframework.boot:spring-boot-autoconfigure:</include>
-                            <include>org.springframework:spring-web:</include>
-                            <include>org.springframework:spring-webmvc:</include>
-                            <include>org.springframework:spring-context:</include>
-                            <include>org.springframework:spring-core:</include>
-                            <include>org.springframework:spring-beans:</include>
-                            <include>org.springframework:spring-aop:</include>
-                            <include>org.springframework:spring-expression:</include>
-                            <include>org.springframework:spring-jcl:</include>
-                            <include>org.apache.tomcat.embed:tomcat-embed-core:</include>
-                            <include>org.apache.tomcat.embed:tomcat-embed-websocket:</include>
-                            <include>com.fasterxml.jackson.core:jackson-databind:</include>
-                            <include>com.fasterxml.jackson.core:jackson-core:</include>
-                            <include>com.fasterxml.jackson.core:jackson-annotations:</include>
-                        </includes>
-                    </artifactSet>
-                </configuration>
             </plugin>
         </plugins>
     </build>
