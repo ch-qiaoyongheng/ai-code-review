@@ -58,7 +58,7 @@ watch(
             <NSpin size="large" />
           </div>
           <div class="analyzing-info">
-            <h3 class="analyzing-title">正在分析中...</h3>
+            <h3 class="analyzing-title">{{ reviewStore.currentStatusText || '正在分析中...' }}</h3>
             <p class="analyzing-subtitle" v-if="reviewStore.currentFile">
               当前处理: {{ reviewStore.currentFile }}
             </p>

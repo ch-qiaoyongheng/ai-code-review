@@ -16,7 +16,9 @@ export const useReviewStore = defineStore('review', () => {
   const history = ref(getHistory('reviewHistory'))
   const progress = ref(0)
   const currentFile = ref('')
+  const currentStatusText = ref('')
   const repoList = ref([])
+  let progressTimer = null
   const wechatConfig = ref(getStorage('wechatConfig', {
     appId: 'wx57683ec896c40e71',
     secret: '975acfc460a96eaaabaf03b45ba2c3da',
@@ -119,6 +121,51 @@ export const useReviewStore = defineStore('review', () => {
     return false
   }
 
+  // 启动进度动画
+  const startProgressAnimation = () => {
+    // 清除之前的定时器
+    if (progressTimer) {
+      clearInterval(progressTimer)
+    }
+
+    // 状态文案列表
+    const statusTexts = [
+      '正在生成变更总结...',
+      '正在进行风险分析...',
+      '正在生成改进建议...'
+    ]
+
+    let currentIndex = 0
+    progress.value = 1
+    currentStatusText.value = statusTexts[0]
+
+    // 总时长 4 分钟 = 240 秒，从 1 到 100 需要 99 步
+    // 每步间隔 = 240000ms / 99 ≈ 2424ms
+    const totalDuration = 240000 // 4 分钟
+    const steps = 99
+    const interval = totalDuration / steps
+
+    progressTimer = setInterval(() => {
+      if (progress.value < 99) {
+        progress.value++
+        // 每 33 步切换一次状态文案（约 80 秒切换一次）
+        const newIndex = Math.floor(progress.value / 33)
+        if (newIndex !== currentIndex && newIndex < statusTexts.length) {
+          currentIndex = newIndex
+          currentStatusText.value = statusTexts[currentIndex]
+        }
+      }
+    }, interval)
+  }
+
+  // 停止进度动画
+  const stopProgressAnimation = () => {
+    if (progressTimer) {
+      clearInterval(progressTimer)
+      progressTimer = null
+    }
+  }
+
   // 开始评审
   const startReviewProcess = async () => {
     if (!repoUrl.value || !prNumber.value) {
@@ -137,6 +184,10 @@ export const useReviewStore = defineStore('review', () => {
     reviewResult.value = null
     progress.value = 0
     currentFile.value = ''
+    currentStatusText.value = ''
+
+    // 启动进度动画
+    startProgressAnimation()
 
     try {
       const result = await startReview({
@@ -180,13 +231,18 @@ export const useReviewStore = defineStore('review', () => {
         if (!taskData) {
           error.value = statusResult.message || '任务不存在'
           loading.value = false
+          stopProgressAnimation()
           return
         }
 
         reviewStatus.value = taskData.status?.toLowerCase() || 'running'
-        progress.value = calculateProgress(taskData)
 
         if (taskData.status === 'COMPLETED') {
+          // 停止进度动画，设置为 100%
+          stopProgressAnimation()
+          progress.value = 100
+          currentStatusText.value = '分析完成'
+
           // 获取评审结果
           const resultData = await getReviewResult(taskId.value)
           reviewResult.value = resultData.data
@@ -195,6 +251,8 @@ export const useReviewStore = defineStore('review', () => {
           // 更新历史记录状态
           updateHistoryStatus(taskId.value, 'completed')
         } else if (taskData.status === 'FAILED') {
+          // 停止进度动画
+          stopProgressAnimation()
           error.value = taskData.error || '评审失败'
           loading.value = false
 
@@ -207,18 +265,11 @@ export const useReviewStore = defineStore('review', () => {
       } catch (err) {
         error.value = err.message || '获取状态失败'
         loading.value = false
+        stopProgressAnimation()
       }
     }
 
     poll()
-  }
-
-  // 计算进度
-  const calculateProgress = (task) => {
-    if (task.status === 'COMPLETED') return 100
-    if (task.status === 'FAILED') return 0
-    if (task.status === 'RUNNING') return 50
-    return 10
   }
 
   // 更新历史记录状态
@@ -267,6 +318,8 @@ export const useReviewStore = defineStore('review', () => {
     reviewResult.value = null
     progress.value = 0
     currentFile.value = ''
+    currentStatusText.value = ''
+    stopProgressAnimation()
   }
 
   // 清除历史记录
@@ -336,6 +389,7 @@ export const useReviewStore = defineStore('review', () => {
     history,
     progress,
     currentFile,
+    currentStatusText,
     repoList,
     wechatConfig,
 
