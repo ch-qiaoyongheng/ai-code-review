@@ -75,7 +75,7 @@ onMounted(() => {
           </NIcon>
         </div>
         <h1 class="title">AI Code Review</h1>
-        <p class="subtitle">智能代码审查工具</p>
+        <p class="subtitle">智能代码评审工具</p>
       </div>
 
       <!-- 输入框 -->
@@ -91,7 +91,7 @@ onMounted(() => {
             @keyup.enter="handleSubmit"
           >
             <template #prefix>
-              <NIcon :color="isFocused ? '#2385ff' : '#8b949e'">
+              <NIcon :size="18" :color="isFocused ? '#2385ff' : '#8b949e'">
                 <GitNetworkOutline />
               </NIcon>
             </template>

@@ -45,7 +45,7 @@ Frontend/
 │   ├── router/
 │   │   └── index.js          # 路由配置
 │   ├── stores/
-│   │   ├── review.js         # 审查状态管理
+│   │   ├── review.js         # 评审状态管理
 │   │   └── theme.js          # 主题状态管理
 │   ├── styles/
 │   │   ├── global.scss       # 全局样式
@@ -175,7 +175,7 @@ server: {
    - 可以点击刷新按钮更新 PR 列表
 
 3. **开始分析**
-   - 点击"开始分析"按钮启动 AI 审查
+   - 点击"开始分析"按钮启动 AI 评审
    - 分析过程中显示进度条和当前处理文件
 
 4. **查看结果**
@@ -225,9 +225,9 @@ server: {
 |------|------|------|
 | `/api/prs` | GET | 获取仓库的 PR 列表 |
 | `/api/pr/details` | GET | 获取 PR 详情 |
-| `/api/review/start` | POST | 开始代码审查 |
-| `/api/review/status/:taskId` | GET | 获取审查状态 |
-| `/api/review/result/:taskId` | GET | 获取审查结果 |
+| `/api/review/start` | POST | 开始代码评审 |
+| `/api/review/status/:taskId` | GET | 获取评审状态 |
+| `/api/review/result/:taskId` | GET | 获取评审结果 |
 | `/api/status` | GET | 获取服务状态 |
 | `/api/tasks` | GET | 获取所有任务 |
 

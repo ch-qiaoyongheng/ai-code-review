@@ -1,0 +1,494 @@
+# AI Code Review - 智能代码评审工具
+
+## 项目简介
+
+AI Code Review 是一个基于人工智能的代码评审工具，帮助开发者提升 Pull Request 的 Review 效率与质量。系统通过 GitHub Actions 自动触发，集成智谱AI（GLM模型）进行智能代码分析，并将评审结果推送到日志仓库，同时通过微信公众号发送通知。
+
+### 核心价值
+
+- **自动化**：PR 创建时自动触发评审，无需人工干预
+- **智能化**：AI 分析代码变更，识别潜在问题
+- **结构化**：生成变更总结、风险分析、改进建议
+- **即时通知**：微信公众号推送评审结果
+- **可视化**：Web 界面展示评审结果，支持代码 Diff 预览
+
+---
+
+## 技术架构
+
+### 整体架构
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      GitHub 生态                             │
+├─────────────────────────────────────────────────────────────┤
+│  GitHub 仓库 (openAl_coding)                                │
+│       ↓ PR 创建                                             │
+│  GitHub Actions 自动触发                                     │
+│       ↓ 克隆代码                                            │
+│  Gitee 仓库 (ai-code-review)                                │
+│       ↓ 启动服务                                            │
+│  Spring Boot 应用                                           │
+│       ↓ 调用 AI                                            │
+│  智谱AI API (GLM-4-Flash)                                   │
+│       ↓ 保存结果                                            │
+│  日志仓库 (openAI-code-review-log)                          │
+│       ↓ 发送通知                                            │
+│  微信公众号                                                 │
+└─────────────────────────────────────────────────────────────┘
+```
+
+### 技术栈
+
+#### 后端技术
+
+| 技术 | 版本 | 用途 |
+|------|------|------|
+| **Java** | 1.8 | 主要编程语言 |
+| **Spring Boot** | 2.7.12 | 应用框架 |
+| **Spring MVC** | - | Web 框架 |
+| **MyBatis Plus** | 3.5.3.1 | ORM 框架 |
+| **MySQL** | 8.0 | 生产数据库 |
+| **H2** | - | 内存数据库（测试环境） |
+| **Druid** | 1.2.18 | 数据库连接池 |
+| **Eclipse JGit** | 5.13.0 | Git 操作 |
+| **FastJSON2** | - | JSON 序列化 |
+| **Auth0 JWT** | - | 智谱AI API 认证 |
+| **Google Guava** | - | Token 缓存 |
+
+#### 前端技术
+
+| 技术 | 版本 | 用途 |
+|------|------|------|
+| **Vue** | 3 | 前端框架 |
+| **Vite** | 5 | 构建工具 |
+| **Naive UI** | - | UI 组件库 |
+| **Pinia** | - | 状态管理 |
+| **Vue Router** | - | 路由管理 |
+
+#### 外部服务
+
+| 服务 | 用途 |
+|------|------|
+| **智谱AI API** | GLM-4-Flash 模型，代码分析 |
+| **GitHub API** | 获取 PR 信息、文件变更 |
+| **微信公众号 API** | 发送模板消息通知 |
+
+---
+
+## 核心功能
+
+### 1. PR 变更总结
+
+自动生成变更的结构化总结：
+
+- **变更类型**：功能增强、Bug 修复、重构等
+- **变更目的**：本次修改的主要目标
+- **影响范围**：涉及的模块和文件
+- **文件变更详情**：每个文件的修改说明
+
+### 2. 风险代码识别
+
+检测潜在的代码问题：
+
+- **安全漏洞**：SQL 注入、XSS、敏感信息泄露
+- **性能问题**：循环嵌套、内存泄漏、慢查询
+- **逻辑错误**：空指针、边界条件、并发问题
+- **代码规范**：命名规范、注释缺失、代码重复
+
+### 3. Review 建议生成
+
+提供针对性的改进建议：
+
+- **优先级**：高、中、低
+- **分类**：安全、性能、可读性、可维护性
+- **具体建议**：详细的改进方案
+- **位置标注**：具体到文件和行号
+
+### 4. 微信公众号通知
+
+审查完成后自动发送通知：
+
+- **项目名称**：仓库名 + PR 编号
+- **审查结果链接**：点击跳转到日志详情
+- **模板消息**：结构化展示关键信息
+
+### 5. Web 界面展示
+
+可视化展示审查结果：
+
+- **三栏布局**：左侧 PR 列表、中间结果展示、右侧代码 Diff
+- **暗色主题**：Cursor/GitHub 风格
+- **代码高亮**：支持多种编程语言
+- **Markdown 渲染**：富文本展示审查报告
+
+---
+
+## 项目结构
+
+### 后端结构
+
+```
+ai-code-review-init-project/
+├── openai-code-review-sdk/          # 核心 SDK 模块
+│   ├── src/main/java/plus/gaga/middleware/sdk/
+│   │   ├── OpenAiCodeReview.java    # 主类（双模式：命令行/服务）
+│   │   ├── analyzer/                # AI 分析引擎
+│   │   │   ├── HierarchicalAnalyzer.java
+│   │   │   ├── AiClient.java
+│   │   │   └── model/
+│   │   ├── context/                 # 上下文收集
+│   │   │   ├── ContextCollector.java
+│   │   │   └── FileContext.java
+│   │   ├── controller/              # 控制器层
+│   │   │   ├── ReviewController.java
+│   │   │   ├── PRController.java
+│   │   │   └── RepoController.java
+│   │   ├── service/                 # 业务逻辑层
+│   │   │   ├── ReviewService.java
+│   │   │   ├── PRService.java
+│   │   │   ├── RepoService.java
+│   │   │   └── impl/
+│   │   ├── mapper/                  # 数据访问层
+│   │   │   ├── ReviewRecordMapper.java
+│   │   │   └── GithubRepoMapper.java
+│   │   ├── domain/                  # 数据模型
+│   │   │   ├── entity/
+│   │   │   └── model/
+│   │   ├── github/                  # GitHub API 集成
+│   │   ├── config/                  # 配置类
+│   │   └── types/                   # 工具类
+│   └── src/main/resources/
+│       └── application.yml
+└── openai-code-review-test/         # 测试模块
+```
+
+### 前端结构
+
+```
+Frontend/
+├── src/
+│   ├── api/                         # API 接口
+│   │   └── index.js
+│   ├── components/                  # 组件
+│   │   ├── WelcomeScreen.vue
+│   │   ├── LeftSidebar.vue
+│   │   ├── MainContent.vue
+│   │   ├── RightSidebar.vue
+│   │   └── MarkdownRenderer.vue
+│   ├── views/                       # 页面
+│   │   └── Home.vue
+│   ├── stores/                      # 状态管理
+│   │   ├── review.js
+│   │   └── theme.js
+│   ├── router/                      # 路由
+│   ├── utils/                       # 工具函数
+│   ├── styles/                      # 样式
+│   └── App.vue
+├── package.json
+└── vite.config.js
+```
+
+### 仓库结构
+
+```
+核心代码仓库（Gitee）
+https://gitee.com/qiao-yongheng/ai-code-review
+└── ai-code-review-init-project/     # 后端代码 + 工作流配置
+
+测试验证仓库（GitHub）
+https://github.com/Qiao0019/openAl_coding
+└── .github/workflows/ai-review.yml  # GitHub Actions 工作流
+
+审查日志仓库（GitHub）
+https://github.com/Qiao0019/openAI-code-review-log
+├── 2026-05-31/                      # 按日期组织
+│   ├── xxx.md                       # Markdown 格式
+│   └── xxx.json                     # JSON 格式
+└── review-index.json                # 审查索引
+```
+
+---
+
+## 核心流程
+
+### 1. GitHub Actions 自动触发
+
+```yaml
+# .github/workflows/ai-review.yml
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  ai-review:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone code review tool from Gitee
+        run: git clone --depth 1 ${{ env.REVIEW_TOOL_REPO }} review-tool
+
+      - name: Build review service
+        run: mvn -B clean package -DskipTests
+
+      - name: Start review service
+        run: java -jar "$JAR_FILE" --server &
+        env:
+          SPRING_DATASOURCE_URL: jdbc:h2:mem:testdb
+
+      - name: Trigger AI review
+        run: curl -X POST http://localhost:8080/webhook
+```
+
+### 2. AI 代码分析流程
+
+```
+1. 接收 PR 事件
+      ↓
+2. 获取 PR 信息（标题、描述、文件列表）
+      ↓
+3. 获取文件变更（Diff 内容）
+      ↓
+4. 收集上下文（模块关系、依赖信息）
+      ↓
+5. 调用智谱AI API 分析
+      ↓
+6. 生成结构化结果
+      ↓
+7. 保存到日志仓库
+      ↓
+8. 发送微信通知
+```
+
+### 3. 智能分析策略
+
+```
+快速模式（单文件 < 10 个）
+      ↓
+直接分析所有文件变更
+
+分层模式（文件 >= 10 个）
+      ↓
+1. 全局分析：整体变更总结
+      ↓
+2. 模块分析：按模块分组分析
+      ↓
+3. 文件分析：单文件详细分析
+      ↓
+合并结果，去重优化
+```
+
+---
+
+## API 接口
+
+### 审查相关接口
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/webhook` | POST | 接收 GitHub Webhook 事件 |
+| `/api/review/start` | POST | 提交审查任务 |
+| `/api/review/status` | POST | 查询审查任务状态 |
+| `/api/review/result` | POST | 获取审查结果 |
+| `/api/review/history` | POST | 查询 PR 历史审查记录 |
+
+### PR 相关接口
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/prs` | GET | 获取仓库 PR 列表 |
+| `/api/pr/details` | GET | 获取 PR 代码变更详情 |
+
+### 仓库相关接口
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/repo/list` | GET | 查询仓库列表 |
+| `/api/repo/add` | POST | 添加仓库 |
+| `/api/repo/delete/{id}` | DELETE | 删除仓库 |
+
+### 系统接口
+
+| 接口 | 方法 | 说明 |
+|------|------|------|
+| `/api/status` | GET | 查看服务状态 |
+| `/api/task` | GET | 查询所有任务状态 |
+| `/api/task/{taskId}` | GET | 查询指定任务状态 |
+
+---
+
+## 环境变量配置
+
+### 必需的环境变量
+
+| 变量名 | 说明 | 示例 |
+|--------|------|------|
+| `CODE_TOKEN` | GitHub Personal Access Token | `ghp_xxxxxxxxxxxx` |
+| `ZHIPU_API_KEY_SECRET` | 智谱AI API 密钥 | `apiKey.apiSecret` |
+
+### 数据库配置（本地开发）
+
+| 变量名 | 说明 | 示例 |
+|--------|------|------|
+| `SPRING_DATASOURCE_URL` | 数据库连接 URL | `jdbc:mysql://localhost:3306/ai_code_review` |
+| `SPRING_DATASOURCE_USERNAME` | 数据库用户名 | `root` |
+| `SPRING_DATASOURCE_PASSWORD` | 数据库密码 | `123456` |
+
+### GitHub Actions 配置
+
+| 变量名 | 说明 | 示例 |
+|--------|------|------|
+| `SPRING_DATASOURCE_URL` | H2 内存数据库 | `jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1` |
+| `SPRING_DATASOURCE_DRIVER_CLASS_NAME` | H2 驱动 | `org.h2.Driver` |
+
+---
+
+## 部署架构
+
+### 开发环境
+
+```
+本地开发
+    ↓
+MySQL 数据库
+    ↓
+Spring Boot 应用（端口 8080）
+    ↓
+Vue 前端（端口 3001）
+```
+
+### 生产环境（GitHub Actions）
+
+```
+GitHub PR 事件
+    ↓
+GitHub Actions（云端虚拟机）
+    ↓
+H2 内存数据库
+    ↓
+Spring Boot 应用（端口 8080）
+    ↓
+审查结果 → 日志仓库
+    ↓
+微信公众号通知
+```
+
+---
+
+## 功能特性
+
+### 已实现功能
+
+- ✅ GitHub PR 代码变更获取
+- ✅ 智谱AI API 集成（GLM-4-Flash）
+- ✅ 结构化分析（变更总结、风险识别、改进建议）
+- ✅ 智能分层分析策略（快速模式/分层模式）
+- ✅ GitHub Actions 自动触发
+- ✅ Webhook 实时响应
+- ✅ 异步任务管理
+- ✅ 微信公众号通知
+- ✅ 审查日志持久化
+- ✅ Vue 3 前端界面
+- ✅ PR 列表查询
+- ✅ 代码 Diff 预览
+- ✅ 历史记录管理
+- ✅ JSON 格式结果保存
+
+### 待开发功能
+
+- 🔲 支持更多 AI 模型（GPT-4、Claude）
+- 🔲 自定义审查规则和提示词
+- 🔲 团队协作和审查历史统计
+- 🔲 IDE 插件集成
+- 🔲 审查结果导出（PDF、HTML）
+
+---
+
+## 使用指南
+
+### 1. 本地开发
+
+```bash
+# 克隆代码
+git clone https://gitee.com/qiao-yongheng/ai-code-review.git
+cd ai-code-review/ai-code-review-init-project
+
+# 编译项目
+mvn clean compile
+
+# 运行测试
+mvn test -pl openai-code-review-sdk
+
+# 打包
+mvn clean package -DskipTests
+
+# 启动服务
+java -jar openai-code-review-sdk/target/openai-code-review-sdk-1.0.jar --server
+```
+
+### 2. 前端开发
+
+```bash
+cd Frontend
+
+# 安装依赖
+npm install
+
+# 启动开发服务器
+npm run dev    # 端口 3001
+
+# 生产构建
+npm run build
+```
+
+### 3. GitHub Actions 配置
+
+1. 在目标仓库创建 `.github/workflows/ai-review.yml`
+2. 在仓库 Settings → Secrets 中添加：
+   - `CODE_TOKEN`：GitHub Personal Access Token
+   - `ZHIPU_API_KEY_SECRET`：智谱AI API 密钥
+3. 创建 PR 触发 Actions
+
+---
+
+## 账号信息
+
+| 平台 | 用户名 | 用途 |
+|------|--------|------|
+| GitHub | Qiao0019 | 测试验证仓库、日志仓库 |
+| Gitee | qiao-yongheng | 核心代码仓库 |
+
+### 仓库地址
+
+- **核心代码**：https://gitee.com/qiao-yongheng/ai-code-review
+- **测试验证**：https://github.com/Qiao0019/openAl_coding
+- **审查日志**：https://github.com/Qiao0019/openAI-code-review-log
+
+---
+
+## 更新日志
+
+### 2026-05-31
+
+- ✅ 修复 GitHub Actions 环境启动失败问题（使用 H2 内存数据库）
+- ✅ 新增 JSON 格式审查结果保存
+- ✅ 更新微信模板 ID
+- ✅ 前端支持从 GitHub 仓库读取 JSON 结果
+
+### 2026-05-30
+
+- ✅ 实现 GitHub Actions 自动触发
+- ✅ 集成智谱AI API
+- ✅ 实现微信公众号通知
+- ✅ 完成 Vue 3 前端界面
+
+---
+
+## 许可证
+
+本项目仅供学习和研究使用。
+
+---
+
+## 联系方式
+
+如有问题或建议，请通过 GitHub Issues 反馈。

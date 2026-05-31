@@ -27,6 +27,9 @@ const repoUrlValidating = ref(false)
 // PR 选项
 const prOptions = ref([])
 
+// 仓库选项（从后端获取的已保存仓库列表）
+const repoOptions = ref([])
+
 // 验证仓库地址格式
 const validateRepoUrl = (url) => {
   if (!url) return true
@@ -79,8 +82,23 @@ const refreshPRs = () => {
   }
 }
 
-// 组件挂载时加载 PR 列表
+// 加载仓库列表
+const loadRepoList = async () => {
+  await reviewStore.loadRepoList()
+
+  // 转换为下拉选项格式
+  repoOptions.value = reviewStore.repoList.map((repo) => ({
+    label: repo.repoName || repo.repoUrl,
+    value: repo.repoUrl
+  }))
+}
+
+// 组件挂载时加载数据
 onMounted(() => {
+  // 加载仓库列表
+  loadRepoList()
+
+  // 如果已有仓库地址，加载 PR 列表
   if (reviewStore.repoUrl && repoUrlValid.value) {
     loadPullRequests()
   }
@@ -96,17 +114,20 @@ onMounted(() => {
           <NIcon><GitNetworkOutline /></NIcon>
           <span>GitHub 仓库</span>
         </label>
-        <NInput
+        <NSelect
           v-model:value="reviewStore.repoUrl"
+          :options="repoOptions"
           placeholder="https://github.com/owner/repo"
           :status="repoUrlValid ? 'success' : 'error'"
-          @update:value="onRepoUrlChange"
+          filterable
+          tag
           clearable
+          @update:value="onRepoUrlChange"
         >
           <template #prefix>
             <NIcon><LinkOutline /></NIcon>
           </template>
-        </NInput>
+        </NSelect>
         <span v-if="!repoUrlValid" class="error-hint">
           请输入有效的 GitHub 仓库地址
         </span>
