@@ -82,6 +82,13 @@
             <version>8.0.33</version>
         </dependency>
 
+        <!-- H2 内存数据库（用于 GitHub Actions 等无 MySQL 环境） -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
         <!-- MyBatis-Plus -->
         <dependency>
             <groupId>com.baomidou</groupId>
