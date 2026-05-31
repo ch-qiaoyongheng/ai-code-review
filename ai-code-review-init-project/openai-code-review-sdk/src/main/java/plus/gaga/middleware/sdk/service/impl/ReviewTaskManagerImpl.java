@@ -6,7 +6,10 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import plus.gaga.middleware.sdk.OpenAiCodeReview;
 import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
+import plus.gaga.middleware.sdk.analyzer.model.ReviewSuggestion;
+import plus.gaga.middleware.sdk.analyzer.model.RiskItem;
 import plus.gaga.middleware.sdk.context.ContextCollector;
+import plus.gaga.middleware.sdk.context.FileContext;
 import plus.gaga.middleware.sdk.domain.model.Message;
 import plus.gaga.middleware.sdk.service.ReviewRecordService;
 import plus.gaga.middleware.sdk.service.ReviewTaskManager;
@@ -17,8 +20,8 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.util.Map;
-import java.util.Scanner;
+import java.text.SimpleDateFormat;
+import java.util.*;
 import java.util.concurrent.*;
 
 @Service
@@ -79,7 +82,8 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                 // 写入日志
                 try {
                     String markdown = result.toMarkdown();
-                    String logUrl = OpenAiCodeReview.writeLog(codeToken, markdown);
+                    String jsonData = convertToJson(taskId, repoOwner, repoName, prNumber, result, context);
+                    String logUrl = OpenAiCodeReview.writeLogWithJson(codeToken, markdown, jsonData);
                     task.setLogUrl(logUrl);
                     System.out.println("日志已保存: " + logUrl);
 
@@ -142,7 +146,7 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
         message.put("project", projectName);
         message.put("review", logUrl);
         message.setUrl(logUrl);
-        message.setTemplate_id("RRK7Jh1jF5iN5dlVfk-WqXQORVsbqumsQEabQhGaIws");
+        message.setTemplate_id("BJTJ2kPjcAjXq1gTTQfxnlD0iQW76qmHUEP2A3sTVeo");
 
         String url = String.format("https://api.weixin.qq.com/cgi-bin/message/template/send?access_token=%s", accessToken);
         try {
@@ -169,5 +173,85 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
 
     private String generateTaskId(String owner, String repo, int prNumber) {
         return owner + "/" + repo + "/pr/" + prNumber + "/" + System.currentTimeMillis();
+    }
+
+    /**
+     * 将审查结果转换为 JSON 格式
+     */
+    private String convertToJson(String taskId, String repoOwner, String repoName, int prNumber,
+                                  HierarchicalAnalyzer.LayeredAnalysisResult result,
+                                  ContextCollector.FullContext context) {
+        try {
+            Map<String, Object> json = new LinkedHashMap<>();
+            json.put("taskId", taskId);
+            json.put("repoUrl", "https://github.com/" + repoOwner + "/" + repoName);
+            json.put("prNumber", prNumber);
+            json.put("createdAt", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'").format(new Date()));
+
+            // 构建 summary
+            Map<String, Object> summary = new LinkedHashMap<>();
+            Map<String, Object> prInfo = new LinkedHashMap<>();
+            prInfo.put("title", repoOwner + "/" + repoName + " PR #" + prNumber);
+            prInfo.put("author", repoOwner);
+
+            // 从 context 获取统计信息
+            if (context != null && context.getFileContexts() != null) {
+                int filesChanged = context.getFileContexts().size();
+                int additions = 0;
+                int deletions = 0;
+                for (FileContext fc : context.getFileContexts()) {
+                    additions += fc.getAdditions();
+                    deletions += fc.getDeletions();
+                }
+                prInfo.put("filesChanged", filesChanged);
+                prInfo.put("additions", additions);
+                prInfo.put("deletions", deletions);
+            }
+
+            summary.put("prInfo", prInfo);
+
+            // 从 globalResult 获取变更总结
+            if (result.getGlobalResult() != null && result.getGlobalResult().getChangeSummary() != null) {
+                summary.put("summary", result.getGlobalResult().getChangeSummary().getSummary());
+            }
+
+            json.put("summary", summary);
+
+            // 构建 risks
+            List<Map<String, Object>> risks = new ArrayList<>();
+            if (result.getGlobalResult() != null && result.getGlobalResult().getRisks() != null) {
+                for (RiskItem risk : result.getGlobalResult().getRisks()) {
+                    Map<String, Object> riskMap = new LinkedHashMap<>();
+                    riskMap.put("level", risk.getLevel());
+                    riskMap.put("title", risk.getType());
+                    riskMap.put("description", risk.getDescription());
+                    riskMap.put("location", risk.getFilename());
+                    riskMap.put("suggestion", risk.getSuggestion());
+                    risks.add(riskMap);
+                }
+            }
+            json.put("risks", risks);
+
+            // 构建 suggestions
+            List<Map<String, Object>> suggestions = new ArrayList<>();
+            if (result.getGlobalResult() != null && result.getGlobalResult().getSuggestions() != null) {
+                for (ReviewSuggestion suggestion : result.getGlobalResult().getSuggestions()) {
+                    Map<String, Object> suggestionMap = new LinkedHashMap<>();
+                    suggestionMap.put("priority", suggestion.getPriority());
+                    suggestionMap.put("category", suggestion.getCategory());
+                    suggestionMap.put("title", suggestion.getCategory());
+                    suggestionMap.put("description", suggestion.getContent());
+                    suggestionMap.put("file", suggestion.getFilename());
+                    suggestionMap.put("suggestion", suggestion.getContent());
+                    suggestions.add(suggestionMap);
+                }
+            }
+            json.put("suggestions", suggestions);
+
+            return JSON.toJSONString(json);
+        } catch (Exception e) {
+            System.err.println("转换 JSON 失败: " + e.getMessage());
+            return null;
+        }
     }
 }

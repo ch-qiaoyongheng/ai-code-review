@@ -156,6 +156,14 @@ public class ReviewServiceImpl implements ReviewService {
 
         Map<String, Object> frontendResult = convertToFrontendFormat(result, task.getContext());
 
+        // 添加日志 URL
+        if (task.getLogUrl() != null) {
+            frontendResult.put("logUrl", task.getLogUrl());
+            // 添加 JSON 文件 URL（将 .md 替换为 .json）
+            String jsonUrl = task.getLogUrl().replace(".md", ".json");
+            frontendResult.put("jsonUrl", jsonUrl);
+        }
+
         // 保存结果到数据库
         try {
             reviewRecordService.updateResult(taskId, JSON.toJSONString(frontendResult));
