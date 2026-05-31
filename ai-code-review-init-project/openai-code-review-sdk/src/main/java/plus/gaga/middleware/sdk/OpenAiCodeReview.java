@@ -155,19 +155,35 @@ public class OpenAiCodeReview {
     }
 
     public static String writeLog(String token, String log) throws Exception {
+        return writeLogWithJson(token, log, null);
+    }
+
+    public static String writeLogWithJson(String token, String log, String jsonData) throws Exception {
         String dateFolderName = new SimpleDateFormat("yyyy-MM-dd").format(new Date());
-        String fileName = generateRandomString(12) + ".md";
+        String randomName = generateRandomString(12);
+        String mdFileName = randomName + ".md";
+        String jsonFileName = randomName + ".json";
 
         File localDir = new File("code-review-log/" + dateFolderName);
         if (!localDir.exists()) {
             localDir.mkdirs();
         }
 
-        File localFile = new File(localDir, fileName);
-        try (FileWriter writer = new FileWriter(localFile)) {
+        // 保存 Markdown 到本地
+        File localMdFile = new File(localDir, mdFileName);
+        try (FileWriter writer = new FileWriter(localMdFile)) {
             writer.write(log);
         }
-        System.out.println("评审结果已保存到本地: " + localFile.getAbsolutePath());
+        System.out.println("评审结果已保存到本地: " + localMdFile.getAbsolutePath());
+
+        // 保存 JSON 到本地（如果有）
+        if (jsonData != null && !jsonData.isEmpty()) {
+            File localJsonFile = new File(localDir, jsonFileName);
+            try (FileWriter writer = new FileWriter(localJsonFile)) {
+                writer.write(jsonData);
+            }
+            System.out.println("JSON 结果已保存到本地: " + localJsonFile.getAbsolutePath());
+        }
 
         try {
             File repoDir = new File("repo");
@@ -186,20 +202,30 @@ public class OpenAiCodeReview {
                 dateFolder.mkdirs();
             }
 
-            File newFile = new File(dateFolder, fileName);
-            try (FileWriter writer = new FileWriter(newFile)) {
+            // 保存 Markdown 到仓库
+            File mdFile = new File(dateFolder, mdFileName);
+            try (FileWriter writer = new FileWriter(mdFile)) {
                 writer.write(log);
             }
 
-            git.add().addFilepattern(dateFolderName + "/" + fileName).call();
-            git.commit().setMessage("Add new file via GitHub Actions").call();
+            // 保存 JSON 到仓库（如果有）
+            if (jsonData != null && !jsonData.isEmpty()) {
+                File jsonFile = new File(dateFolder, jsonFileName);
+                try (FileWriter writer = new FileWriter(jsonFile)) {
+                    writer.write(jsonData);
+                }
+                git.add().addFilepattern(dateFolderName + "/" + jsonFileName).call();
+            }
+
+            git.add().addFilepattern(dateFolderName + "/" + mdFileName).call();
+            git.commit().setMessage("Add review result via GitHub Actions").call();
             git.push().setCredentialsProvider(new UsernamePasswordCredentialsProvider(token, "")).call();
 
             System.out.println("Changes have been pushed to the repository.");
-            return "https://github.com/Qiao0019/openAI-code-review-log/blob/main/" + dateFolderName + "/" + fileName;
+            return "https://github.com/Qiao0019/openAI-code-review-log/blob/main/" + dateFolderName + "/" + mdFileName;
         } catch (Exception e) {
             System.out.println("警告：推送到 GitHub 失败，但评审结果已保存到本地。错误: " + e.getMessage());
-            return localFile.getAbsolutePath();
+            return localMdFile.getAbsolutePath();
         }
     }
 

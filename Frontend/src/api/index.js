@@ -1,6 +1,35 @@
 import request from '@/utils/request'
 
 /**
+ * 从 GitHub 仓库读取 JSON 文件
+ * @param {string} owner - 仓库所有者
+ * @param {string} repo - 仓库名称
+ * @param {string} path - 文件路径
+ * @returns {Promise} 文件内容
+ */
+export const getGitHubFileContent = async (owner, repo, path) => {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+      headers: {
+        'Accept': 'application/vnd.github.v3+json'
+      }
+    })
+
+    if (!response.ok) {
+      throw new Error(`GitHub API error: ${response.status}`)
+    }
+
+    const data = await response.json()
+    // GitHub API 返回 base64 编码的内容
+    const content = atob(data.content)
+    return JSON.parse(content)
+  } catch (error) {
+    console.error('读取 GitHub 文件失败:', error)
+    throw error
+  }
+}
+
+/**
  * 获取仓库的 PR 列表
  * @param {string} repoUrl - 仓库地址
  * @returns {Promise} PR 列表
