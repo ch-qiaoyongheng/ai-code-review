@@ -28,7 +28,7 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
     private final Map<String, ReviewTask> taskMap;
     private final String codeToken;
 
-    @Autowired(required = false)
+    @Autowired
     private ReviewRecordService reviewRecordService;
 
     public ReviewTaskManagerImpl(@Value("${review.code-token:}") String codeToken) {
@@ -52,12 +52,10 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                 task.setStartTime(System.currentTimeMillis());
 
                 // 更新数据库状态
-                if (reviewRecordService != null) {
-                    try {
-                        reviewRecordService.updateStatus(taskId, "running");
-                    } catch (Exception e) {
-                        System.err.println("更新数据库状态失败: " + e.getMessage());
-                    }
+                try {
+                    reviewRecordService.updateStatus(taskId, "running");
+                } catch (Exception e) {
+                    System.err.println("更新数据库状态失败: " + e.getMessage());
                 }
 
                 // 收集上下文
@@ -72,12 +70,10 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                 task.setEndTime(System.currentTimeMillis());
 
                 // 更新数据库状态
-                if (reviewRecordService != null) {
-                    try {
-                        reviewRecordService.updateStatus(taskId, "completed");
-                    } catch (Exception e) {
-                        System.err.println("更新数据库状态失败: " + e.getMessage());
-                    }
+                try {
+                    reviewRecordService.updateStatus(taskId, "completed");
+                } catch (Exception e) {
+                    System.err.println("更新数据库状态失败: " + e.getMessage());
                 }
 
                 // 写入日志
@@ -105,12 +101,10 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                 task.setEndTime(System.currentTimeMillis());
 
                 // 更新数据库状态
-                if (reviewRecordService != null) {
-                    try {
-                        reviewRecordService.updateStatus(taskId, "failed");
-                    } catch (Exception ex) {
-                        System.err.println("更新数据库状态失败: " + ex.getMessage());
-                    }
+                try {
+                    reviewRecordService.updateStatus(taskId, "failed");
+                } catch (Exception ex) {
+                    System.err.println("更新数据库状态失败: " + ex.getMessage());
                 }
             }
         });
