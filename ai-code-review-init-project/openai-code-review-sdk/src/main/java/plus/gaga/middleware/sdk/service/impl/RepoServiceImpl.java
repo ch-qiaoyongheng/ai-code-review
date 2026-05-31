@@ -2,6 +2,7 @@ package plus.gaga.middleware.sdk.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import plus.gaga.middleware.sdk.domain.entity.GithubRepo;
 import plus.gaga.middleware.sdk.mapper.GithubRepoMapper;
@@ -11,6 +12,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
+@ConditionalOnProperty(name = "spring.datasource.url")
 public class RepoServiceImpl implements RepoService {
 
     @Autowired
