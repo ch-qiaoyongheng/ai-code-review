@@ -226,9 +226,36 @@ API 统一返回格式：
   ```bash
   cd Frontend
   npm install
-  npm run dev    # 开发模式，端口 3000
+  npm run dev    # 开发模式，端口 3001
   npm run build  # 生产构建
   ```
+
+### 阶段六：API 接口与前后端联通（已完成）
+- **后端新增接口：**
+  - `GET /api/prs?repoUrl=xxx` - 获取仓库 PR 列表
+  - `GET /api/pr/details?repoUrl=xxx&prNumber=1` - 获取 PR 代码变更详情
+  - `POST /api/review/start` - 提交审查任务
+  - `POST /api/review/status` - 查询审查任务状态
+  - `POST /api/review/result` - 获取审查结果
+  - `POST /api/review/history` - 查询 PR 历史审查记录
+- **后端新增文件：**
+  - `controller/PRController.java` - PR 列表和详情接口
+  - `service/PRService.java` - PR 查询服务接口
+  - `service/impl/PRServiceImpl.java` - PR 查询服务实现
+  - `service/ReviewService.java` - 审查服务接口
+  - `service/impl/ReviewServiceImpl.java` - 审查服务实现（含历史记录持久化）
+- **前端优化：**
+  - `PRList.vue` - 对接后端 PR 列表接口，选择 PR 时自动加载历史记录
+  - `ConfigPanel.vue` - PR 选择下拉框
+  - `stores/review.js` - 对接审查相关接口，支持历史记录缓存
+  - `LeftSidebar.vue` - 左上角返回按钮
+  - `Home.vue` - 返回欢迎页时保留仓库地址
+- **核心功能：**
+  - PR 列表查询：从 GitHub 获取仓库的所有 PR
+  - 代码变更展示：展示 PR 的文件变更和 diff 内容
+  - 审查任务管理：提交审查、轮询状态、获取结果
+  - 历史记录持久化：审查记录保存到日志仓库 `review-index.json`，支持跨浏览器缓存
+  - 自动加载历史：选择已审查的 PR 时自动加载历史结果
 
 ### 待开发功能
 - **阶段六：自动化触发** - 完善 GitHub Actions 集成

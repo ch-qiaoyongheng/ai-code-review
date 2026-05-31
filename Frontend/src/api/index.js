@@ -103,3 +103,39 @@ export const getAllTasks = () => {
     method: 'get'
   })
 }
+
+/**
+ * 查询仓库列表
+ * @returns {Promise} 仓库列表
+ */
+export const getRepoList = () => {
+  return request({
+    url: '/repo/list',
+    method: 'get'
+  })
+}
+
+/**
+ * 添加仓库
+ * @param {string} repoUrl - 仓库地址
+ * @returns {Promise} 添加结果
+ */
+export const addRepo = (repoUrl) => {
+  return request({
+    url: '/repo/add',
+    method: 'post',
+    data: { repoUrl }
+  })
+}
+
+/**
+ * 删除仓库
+ * @param {number} id - 仓库 ID
+ * @returns {Promise} 删除结果
+ */
+export const deleteRepo = (id) => {
+  return request({
+    url: `/repo/delete/${id}`,
+    method: 'delete'
+  })
+}

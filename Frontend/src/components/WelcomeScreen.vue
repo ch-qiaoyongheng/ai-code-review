@@ -1,7 +1,7 @@
 <script setup>
-import { ref } from 'vue'
-import { NIcon, NInput, NButton, useMessage } from 'naive-ui'
-import { GitNetworkOutline, ArrowForwardOutline } from '@vicons/ionicons5'
+import { ref, computed, onMounted } from 'vue'
+import { NIcon, NInput, NButton, NDropdown, useMessage } from 'naive-ui'
+import { GitNetworkOutline, ArrowForwardOutline, ChevronDownOutline } from '@vicons/ionicons5'
 import { useReviewStore } from '@/stores/review'
 
 const emit = defineEmits(['submit'])
@@ -11,6 +11,15 @@ const message = useMessage()
 
 const inputValue = ref(reviewStore.repoUrl || '')
 const isFocused = ref(false)
+const showDropdown = ref(false)
+
+// 仓库下拉选项
+const repoOptions = computed(() => {
+  return reviewStore.repoList.map(repo => ({
+    label: repo.repoName || repo.repoUrl,
+    key: repo.repoUrl
+  }))
+})
 
 // 验证仓库地址
 const isValidUrl = (url) => {
@@ -18,7 +27,7 @@ const isValidUrl = (url) => {
 }
 
 // 提交
-const handleSubmit = () => {
+const handleSubmit = async () => {
   const url = inputValue.value.trim()
   if (!url) {
     message.warning('请输入 GitHub 仓库地址')
@@ -30,8 +39,29 @@ const handleSubmit = () => {
   }
   reviewStore.repoUrl = url
   reviewStore.saveConfig()
+
+  // 保存仓库到数据库
+  try {
+    await reviewStore.addNewRepo(url)
+  } catch (err) {
+    console.log('保存仓库到数据库失败:', err)
+  }
+
   emit('submit')
 }
+
+// 选择仓库
+const handleSelectRepo = (url) => {
+  inputValue.value = url
+  reviewStore.repoUrl = url
+  reviewStore.saveConfig()
+  emit('submit')
+}
+
+// 加载仓库列表
+onMounted(() => {
+  reviewStore.loadRepoList()
+})
 </script>
 
 <template>
@@ -66,6 +96,21 @@ const handleSubmit = () => {
               </NIcon>
             </template>
           </NInput>
+          <NDropdown
+            :options="repoOptions"
+            trigger="click"
+            @select="handleSelectRepo"
+          >
+            <NButton
+              quaternary
+              size="large"
+              class="dropdown-btn"
+            >
+              <template #icon>
+                <NIcon><ChevronDownOutline /></NIcon>
+              </template>
+            </NButton>
+          </NDropdown>
           <NButton
             type="primary"
             size="large"
@@ -157,6 +202,16 @@ const handleSubmit = () => {
 
   &:hover {
     border-color: $text-tertiary;
+  }
+}
+
+.dropdown-btn {
+  border-radius: 8px;
+  min-width: 40px;
+  color: #8b949e;
+
+  &:hover {
+    color: #2385ff;
   }
 }
 

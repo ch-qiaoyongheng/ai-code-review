@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { getPullRequests, getPRDetails, startReview, getReviewStatus, getReviewResult, getReviewHistory } from '@/api'
+import { getPullRequests, getPRDetails, startReview, getReviewStatus, getReviewResult, getReviewHistory, getRepoList, addRepo, deleteRepo } from '@/api'
 import { setStorage, getStorage, saveHistory, getHistory } from '@/utils/storage'
 
 export const useReviewStore = defineStore('review', () => {
@@ -16,6 +16,7 @@ export const useReviewStore = defineStore('review', () => {
   const history = ref(getHistory('reviewHistory'))
   const progress = ref(0)
   const currentFile = ref('')
+  const repoList = ref([])
 
   // 计算属性
   const isAnalyzing = computed(() => loading.value && reviewStatus.value !== 'completed')
@@ -229,6 +230,48 @@ export const useReviewStore = defineStore('review', () => {
     history.value = []
   }
 
+  // 加载仓库列表
+  const loadRepoList = async () => {
+    try {
+      const result = await getRepoList()
+      if (result.code === 200) {
+        repoList.value = result.data || []
+      }
+    } catch (err) {
+      console.log('加载仓库列表失败:', err)
+    }
+  }
+
+  // 添加仓库
+  const addNewRepo = async (url) => {
+    try {
+      const result = await addRepo(url)
+      if (result.code === 200) {
+        // 重新加载仓库列表
+        await loadRepoList()
+        return result.data
+      }
+      throw new Error(result.message || '添加失败')
+    } catch (err) {
+      throw err
+    }
+  }
+
+  // 删除仓库
+  const removeRepo = async (id) => {
+    try {
+      const result = await deleteRepo(id)
+      if (result.code === 200) {
+        // 重新加载仓库列表
+        await loadRepoList()
+        return true
+      }
+      throw new Error(result.message || '删除失败')
+    } catch (err) {
+      throw err
+    }
+  }
+
   return {
     // 状态
     repoUrl,
@@ -242,6 +285,7 @@ export const useReviewStore = defineStore('review', () => {
     history,
     progress,
     currentFile,
+    repoList,
 
     // 计算属性
     isAnalyzing,
@@ -255,6 +299,9 @@ export const useReviewStore = defineStore('review', () => {
     checkAndLoadHistory,
     loadFromHistory,
     reset,
-    clearHistory
+    clearHistory,
+    loadRepoList,
+    addNewRepo,
+    removeRepo
   }
 })

@@ -3,6 +3,7 @@ package plus.gaga.middleware.sdk;
 import com.alibaba.fastjson2.JSON;
 import org.eclipse.jgit.api.Git;
 import org.eclipse.jgit.transport.UsernamePasswordCredentialsProvider;
+import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
@@ -21,6 +22,7 @@ import java.util.Random;
 import java.util.Scanner;
 
 @SpringBootApplication
+@MapperScan("plus.gaga.middleware.sdk.mapper")
 public class OpenAiCodeReview {
 
     private static String loadEnvVariable(String key) {
