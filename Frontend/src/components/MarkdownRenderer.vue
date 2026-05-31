@@ -107,31 +107,31 @@ onMounted(() => {
 .markdown-body {
   font-family: $font-sans;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.4;
   color: $text-primary;
 
   h1, h2, h3, h4, h5, h6 {
-    margin-top: 24px;
-    margin-bottom: 16px;
+    margin-top: 16px;
+    margin-bottom: 8px;
     font-weight: 600;
-    line-height: 1.25;
+    line-height: 1.3;
     color: $text-primary;
   }
 
   h1 {
-    font-size: 2em;
-    padding-bottom: 0.3em;
+    font-size: 1.5em;
+    padding-bottom: 0.2em;
     border-bottom: 1px solid $border-primary;
   }
 
   h2 {
-    font-size: 1.5em;
-    padding-bottom: 0.3em;
+    font-size: 1.25em;
+    padding-bottom: 0.2em;
     border-bottom: 1px solid $border-primary;
   }
 
   h3 {
-    font-size: 1.25em;
+    font-size: 1.1em;
   }
 
   h4 {
@@ -140,7 +140,7 @@ onMounted(() => {
 
   p {
     margin-top: 0;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
   }
 
   a {
@@ -169,16 +169,16 @@ onMounted(() => {
 
   ul, ol {
     margin-top: 0;
-    margin-bottom: 12px;
+    margin-bottom: 8px;
     padding-left: 2em;
   }
 
   li {
-    margin-top: 0.2em;
+    margin-top: 0.15em;
   }
 
   li + li {
-    margin-top: 0.2em;
+    margin-top: 0.15em;
   }
 
   code {
