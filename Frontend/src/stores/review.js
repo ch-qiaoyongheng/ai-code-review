@@ -61,10 +61,13 @@ export const useReviewStore = defineStore('review', () => {
   // 从 GitHub 仓库读取 JSON 结果
   const loadFromGitHub = async (jsonUrl) => {
     try {
+      console.log('尝试从 GitHub 读取 JSON:', jsonUrl)
+
       // 解析 GitHub URL
       // 格式: https://github.com/Qiao0019/openAI-code-review-log/blob/main/2026-05-31/h04TrGvdm71x.json
       const urlParts = jsonUrl.replace('https://github.com/', '').split('/')
       if (urlParts.length < 5) {
+        console.error('URL 格式不正确，parts 数量不足:', urlParts.length)
         throw new Error('Invalid GitHub URL')
       }
 
@@ -72,10 +75,13 @@ export const useReviewStore = defineStore('review', () => {
       const repo = urlParts[1]
       const path = urlParts.slice(4).join('/') // 去掉 blob/main 部分
 
+      console.log('解析结果:', { owner, repo, path })
+
       const jsonData = await getGitHubFileContent(owner, repo, path)
+      console.log('从 GitHub 读取 JSON 成功:', jsonData)
       return jsonData
     } catch (err) {
-      console.error('从 GitHub 读取 JSON 失败:', err)
+      console.error('从 GitHub 读取 JSON 失败:', err.message)
       return null
     }
   }

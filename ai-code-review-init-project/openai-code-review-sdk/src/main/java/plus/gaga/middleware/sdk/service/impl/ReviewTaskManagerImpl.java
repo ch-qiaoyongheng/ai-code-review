@@ -83,9 +83,23 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                 try {
                     String markdown = result.toMarkdown();
                     String jsonData = convertToJson(taskId, repoOwner, repoName, prNumber, result, context);
+
+                    // 详细日志：JSON 数据是否生成成功
+                    if (jsonData != null && !jsonData.isEmpty()) {
+                        System.out.println("JSON 数据生成成功，长度: " + jsonData.length());
+                    } else {
+                        System.err.println("警告：JSON 数据生成失败或为空");
+                    }
+
                     String logUrl = OpenAiCodeReview.writeLogWithJson(codeToken, markdown, jsonData);
                     task.setLogUrl(logUrl);
                     System.out.println("日志已保存: " + logUrl);
+
+                    // 详细日志：JSON 文件 URL
+                    if (logUrl != null) {
+                        String jsonUrl = logUrl.replace(".md", ".json");
+                        System.out.println("JSON 文件 URL: " + jsonUrl);
+                    }
 
                     // 推送微信通知
                     try {
@@ -97,6 +111,7 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                     }
                 } catch (Exception e) {
                     System.err.println("写入日志失败: " + e.getMessage());
+                    e.printStackTrace();
                 }
 
             } catch (Exception e) {

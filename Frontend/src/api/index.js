@@ -9,22 +9,33 @@ import request from '@/utils/request'
  */
 export const getGitHubFileContent = async (owner, repo, path) => {
   try {
-    const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/${path}`, {
+    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`
+    console.log('请求 GitHub API:', url)
+
+    const response = await fetch(url, {
       headers: {
         'Accept': 'application/vnd.github.v3+json'
       }
     })
 
+    console.log('GitHub API 响应状态:', response.status)
+
     if (!response.ok) {
-      throw new Error(`GitHub API error: ${response.status}`)
+      const errorText = await response.text()
+      console.error('GitHub API 错误响应:', errorText)
+      throw new Error(`GitHub API error: ${response.status} - ${errorText}`)
     }
 
     const data = await response.json()
+    console.log('GitHub API 返回数据:', data)
+
     // GitHub API 返回 base64 编码的内容
     const content = atob(data.content)
+    console.log('解码后的内容长度:', content.length)
+
     return JSON.parse(content)
   } catch (error) {
-    console.error('读取 GitHub 文件失败:', error)
+    console.error('读取 GitHub 文件失败:', error.message)
     throw error
   }
 }
