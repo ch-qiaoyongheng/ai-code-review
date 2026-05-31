@@ -28,7 +28,7 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
     private final Map<String, ReviewTask> taskMap;
     private final String codeToken;
 
-    @Autowired
+    @Autowired(required = false)
     private ReviewRecordService reviewRecordService;
 
     public ReviewTaskManagerImpl(@Value("${review.code-token:}") String codeToken) {
