@@ -93,6 +93,60 @@ public class PRServiceImpl implements PRService {
         }
     }
 
+    @Override
+    public Map<String, Object> getPRChanges(String repoUrl, int prNumber) {
+        String[] parts = parseRepoUrl(repoUrl);
+        String owner = parts[0];
+        String repo = parts[1];
+
+        GitHubApiClient client = new GitHubApiClient(codeToken);
+
+        try {
+            // 获取 PR 基本信息
+            PullRequestInfo prInfo = client.getPullRequest(owner, repo, prNumber);
+
+            // 获取文件变更
+            List<FileChange> fileChanges = client.getPRFiles(owner, repo, prNumber);
+
+            // 组装返回数据
+            Map<String, Object> result = new LinkedHashMap<>();
+            result.put("prNumber", prInfo.getNumber());
+            result.put("title", prInfo.getTitle());
+            result.put("state", prInfo.getState());
+            result.put("author", prInfo.getUser() != null ? prInfo.getUser().getLogin() : null);
+            result.put("createdAt", prInfo.getCreatedAt());
+            result.put("htmlUrl", prInfo.getHtmlUrl());
+
+            // 文件变更列表
+            List<Map<String, Object>> files = new ArrayList<>();
+            int totalAdditions = 0;
+            int totalDeletions = 0;
+
+            for (FileChange fc : fileChanges) {
+                Map<String, Object> fileItem = new LinkedHashMap<>();
+                fileItem.put("filename", fc.getFilename());
+                fileItem.put("status", fc.getStatus());
+                fileItem.put("additions", fc.getAdditions());
+                fileItem.put("deletions", fc.getDeletions());
+                fileItem.put("changes", fc.getChanges());
+                fileItem.put("patch", fc.getPatch());
+                files.add(fileItem);
+
+                totalAdditions += fc.getAdditions();
+                totalDeletions += fc.getDeletions();
+            }
+
+            result.put("files", files);
+            result.put("totalFiles", files.size());
+            result.put("totalAdditions", totalAdditions);
+            result.put("totalDeletions", totalDeletions);
+
+            return result;
+        } catch (Exception e) {
+            throw new RuntimeException("获取 PR 代码变更失败: " + e.getMessage(), e);
+        }
+    }
+
     /**
      * 解析仓库 URL，返回 [owner, repo]
      */
