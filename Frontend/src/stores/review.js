@@ -16,7 +16,9 @@ export const useReviewStore = defineStore('review', () => {
   const history = ref(getHistory('reviewHistory'))
   const progress = ref(0)
   const currentFile = ref('')
+  const currentStatusText = ref('')
   const repoList = ref([])
+  let progressTimer = null
   const wechatConfig = ref(getStorage('wechatConfig', {
     appId: 'wx57683ec896c40e71',
     secret: '975acfc460a96eaaabaf03b45ba2c3da',
@@ -59,10 +61,13 @@ export const useReviewStore = defineStore('review', () => {
   // 从 GitHub 仓库读取 JSON 结果
   const loadFromGitHub = async (jsonUrl) => {
     try {
+      console.log('尝试从 GitHub 读取 JSON:', jsonUrl)
+
       // 解析 GitHub URL
       // 格式: https://github.com/Qiao0019/openAI-code-review-log/blob/main/2026-05-31/h04TrGvdm71x.json
       const urlParts = jsonUrl.replace('https://github.com/', '').split('/')
       if (urlParts.length < 5) {
+        console.error('URL 格式不正确，parts 数量不足:', urlParts.length)
         throw new Error('Invalid GitHub URL')
       }
 
@@ -70,15 +75,18 @@ export const useReviewStore = defineStore('review', () => {
       const repo = urlParts[1]
       const path = urlParts.slice(4).join('/') // 去掉 blob/main 部分
 
+      console.log('解析结果:', { owner, repo, path })
+
       const jsonData = await getGitHubFileContent(owner, repo, path)
+      console.log('从 GitHub 读取 JSON 成功:', jsonData)
       return jsonData
     } catch (err) {
-      console.error('从 GitHub 读取 JSON 失败:', err)
+      console.error('从 GitHub 读取 JSON 失败:', err.message)
       return null
     }
   }
 
-  // 检查 PR 是否有历史审查记录
+  // 检查 PR 是否有历史评审记录
   const checkAndLoadHistory = async () => {
     if (!repoUrl.value || !prNumber.value) return false
 
@@ -119,7 +127,52 @@ export const useReviewStore = defineStore('review', () => {
     return false
   }
 
-  // 开始审查
+  // 启动进度动画
+  const startProgressAnimation = () => {
+    // 清除之前的定时器
+    if (progressTimer) {
+      clearInterval(progressTimer)
+    }
+
+    // 状态文案列表
+    const statusTexts = [
+      '正在生成变更总结...',
+      '正在进行风险分析...',
+      '正在生成改进建议...'
+    ]
+
+    let currentIndex = 0
+    progress.value = 1
+    currentStatusText.value = statusTexts[0]
+
+    // 总时长 4 分钟 = 240 秒，从 1 到 100 需要 99 步
+    // 每步间隔 = 240000ms / 99 ≈ 2424ms
+    const totalDuration = 240000 // 4 分钟
+    const steps = 99
+    const interval = totalDuration / steps
+
+    progressTimer = setInterval(() => {
+      if (progress.value < 99) {
+        progress.value++
+        // 每 33 步切换一次状态文案（约 80 秒切换一次）
+        const newIndex = Math.floor(progress.value / 33)
+        if (newIndex !== currentIndex && newIndex < statusTexts.length) {
+          currentIndex = newIndex
+          currentStatusText.value = statusTexts[currentIndex]
+        }
+      }
+    }, interval)
+  }
+
+  // 停止进度动画
+  const stopProgressAnimation = () => {
+    if (progressTimer) {
+      clearInterval(progressTimer)
+      progressTimer = null
+    }
+  }
+
+  // 开始评审
   const startReviewProcess = async () => {
     if (!repoUrl.value || !prNumber.value) {
       error.value = '请填写仓库地址和选择 PR'
@@ -130,13 +183,17 @@ export const useReviewStore = defineStore('review', () => {
     const hasHistory = await checkAndLoadHistory()
     if (hasHistory) return
 
-    // 没有历史记录，开始新的审查
+    // 没有历史记录，开始新的评审
     loading.value = true
     error.value = null
     reviewStatus.value = 'pending'
     reviewResult.value = null
     progress.value = 0
     currentFile.value = ''
+    currentStatusText.value = ''
+
+    // 启动进度动画
+    startProgressAnimation()
 
     try {
       const result = await startReview({
@@ -162,13 +219,13 @@ export const useReviewStore = defineStore('review', () => {
       // 开始轮询状态
       pollReviewStatus()
     } catch (err) {
-      error.value = err.message || '启动审查失败'
+      error.value = err.message || '启动评审失败'
       loading.value = false
       reviewStatus.value = 'failed'
     }
   }
 
-  // 轮询审查状态
+  // 轮询评审状态
   const pollReviewStatus = async () => {
     if (!taskId.value) return
 
@@ -180,14 +237,19 @@ export const useReviewStore = defineStore('review', () => {
         if (!taskData) {
           error.value = statusResult.message || '任务不存在'
           loading.value = false
+          stopProgressAnimation()
           return
         }
 
         reviewStatus.value = taskData.status?.toLowerCase() || 'running'
-        progress.value = calculateProgress(taskData)
 
         if (taskData.status === 'COMPLETED') {
-          // 获取审查结果
+          // 停止进度动画，设置为 100%
+          stopProgressAnimation()
+          progress.value = 100
+          currentStatusText.value = '分析完成'
+
+          // 获取评审结果
           const resultData = await getReviewResult(taskId.value)
           reviewResult.value = resultData.data
           loading.value = false
@@ -195,7 +257,9 @@ export const useReviewStore = defineStore('review', () => {
           // 更新历史记录状态
           updateHistoryStatus(taskId.value, 'completed')
         } else if (taskData.status === 'FAILED') {
-          error.value = taskData.error || '审查失败'
+          // 停止进度动画
+          stopProgressAnimation()
+          error.value = taskData.error || '评审失败'
           loading.value = false
 
           // 更新历史记录状态
@@ -207,18 +271,11 @@ export const useReviewStore = defineStore('review', () => {
       } catch (err) {
         error.value = err.message || '获取状态失败'
         loading.value = false
+        stopProgressAnimation()
       }
     }
 
     poll()
-  }
-
-  // 计算进度
-  const calculateProgress = (task) => {
-    if (task.status === 'COMPLETED') return 100
-    if (task.status === 'FAILED') return 0
-    if (task.status === 'RUNNING') return 50
-    return 10
   }
 
   // 更新历史记录状态
@@ -267,6 +324,8 @@ export const useReviewStore = defineStore('review', () => {
     reviewResult.value = null
     progress.value = 0
     currentFile.value = ''
+    currentStatusText.value = ''
+    stopProgressAnimation()
   }
 
   // 清除历史记录
@@ -336,6 +395,7 @@ export const useReviewStore = defineStore('review', () => {
     history,
     progress,
     currentFile,
+    currentStatusText,
     repoList,
     wechatConfig,
 

@@ -32,7 +32,7 @@ const reviewStore = useReviewStore()
 // 当前激活的标签页
 const activeTab = ref('summary')
 
-// 监听审查结果变化，自动切换到结果标签页
+// 监听评审结果变化，自动切换到结果标签页
 watch(
   () => reviewStore.hasResult,
   (newValue) => {
@@ -58,7 +58,7 @@ watch(
             <NSpin size="large" />
           </div>
           <div class="analyzing-info">
-            <h3 class="analyzing-title">正在分析中...</h3>
+            <h3 class="analyzing-title">{{ reviewStore.currentStatusText || '正在分析中...' }}</h3>
             <p class="analyzing-subtitle" v-if="reviewStore.currentFile">
               当前处理: {{ reviewStore.currentFile }}
             </p>
@@ -134,9 +134,11 @@ watch(
 
     <!-- 空状态 -->
     <div v-if="!reviewStore.isAnalyzing && !reviewStore.hasResult && !reviewStore.error" class="empty-section">
-      <NResult status="info" title="开始代码审查" description="填写 GitHub 仓库地址和 PR 编号，点击开始分析">
+      <NResult status="info" title="开始代码评审" description="填写 GitHub 仓库地址和 PR 编号，点击开始分析">
         <template #icon>
-          <GitPullRequestOutline class="empty-icon" />
+          <NIcon :size="64" style="font-size: 64px !important; width: 64px !important; height: 64px !important;">
+            <GitPullRequestOutline />
+          </NIcon>
         </template>
         <template #footer>
           <NSpace justify="center">
@@ -300,7 +302,11 @@ watch(
 }
 
 .empty-icon {
-  font-size: 64px;
+  font-size: 36px;
   color: $text-tertiary;
+}
+
+.empty-section :deep(.n-result-icon) {
+  font-size: 36px;
 }
 </style>

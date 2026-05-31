@@ -133,7 +133,26 @@ public class ReviewServiceImpl implements ReviewService {
         try {
             Map<String, Object> dbRecord = reviewRecordService.getRecordByTaskId(taskId);
             if (dbRecord != null && "completed".equals(dbRecord.get("status")) && dbRecord.get("resultJson") != null) {
-                return JSON.parseObject((String) dbRecord.get("resultJson"), Map.class);
+                Map<String, Object> result = JSON.parseObject((String) dbRecord.get("resultJson"), Map.class);
+
+                // 如果数据库中没有 jsonUrl 字段，尝试从内存任务获取
+                if (result.get("jsonUrl") == null) {
+                    ReviewTaskManager.ReviewTask task = taskManager.getTask(taskId);
+                    if (task != null && task.getLogUrl() != null) {
+                        String jsonUrl = task.getLogUrl().replace(".md", ".json");
+                        result.put("jsonUrl", jsonUrl);
+                        result.put("logUrl", task.getLogUrl());
+
+                        // 更新数据库中的结果
+                        try {
+                            reviewRecordService.updateResult(taskId, JSON.toJSONString(result));
+                        } catch (Exception e) {
+                            System.out.println("更新数据库中的 jsonUrl 失败: " + e.getMessage());
+                        }
+                    }
+                }
+
+                return result;
             }
         } catch (Exception e) {
             System.out.println("从数据库查询审查结果失败: " + e.getMessage());
