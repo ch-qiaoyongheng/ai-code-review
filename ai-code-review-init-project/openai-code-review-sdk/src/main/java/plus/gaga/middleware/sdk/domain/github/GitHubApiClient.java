@@ -1,4 +1,4 @@
-package plus.gaga.middleware.sdk.github;
+package plus.gaga.middleware.sdk.domain.github;
 
 import com.alibaba.fastjson2.JSON;
 import com.alibaba.fastjson2.JSONArray;

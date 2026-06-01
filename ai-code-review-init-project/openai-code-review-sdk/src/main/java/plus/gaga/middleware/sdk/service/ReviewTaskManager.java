@@ -1,7 +1,7 @@
 package plus.gaga.middleware.sdk.service;
 
 import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
-import plus.gaga.middleware.sdk.context.ContextCollector;
+import plus.gaga.middleware.sdk.domain.context.ContextCollector;
 
 import java.util.Map;
 

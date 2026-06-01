@@ -1,4 +1,4 @@
-package plus.gaga.middleware.sdk.types.utils;
+package plus.gaga.middleware.sdk.utils;
 
 import com.alibaba.fastjson2.JSON;
 

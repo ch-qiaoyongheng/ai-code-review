@@ -5,8 +5,8 @@ import com.alibaba.fastjson2.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
-import plus.gaga.middleware.sdk.context.ContextCollector;
-import plus.gaga.middleware.sdk.github.GitHubApiClient;
+import plus.gaga.middleware.sdk.domain.context.ContextCollector;
+import plus.gaga.middleware.sdk.domain.github.GitHubApiClient;
 import plus.gaga.middleware.sdk.service.ReviewService;
 import plus.gaga.middleware.sdk.service.ReviewTaskManager;
 
@@ -106,7 +106,9 @@ public class ReviewController {
             }
             Map<String, Object> data = new LinkedHashMap<>();
             data.put("taskId", task.getTaskId());
-            data.put("status", task.getStatus().name());
+            // 添加空值检查，避免 NullPointerException
+            ReviewTaskManager.TaskStatus status = task.getStatus();
+            data.put("status", status != null ? status.name() : "UNKNOWN");
             data.put("startTime", task.getStartTime());
             data.put("endTime", task.getEndTime());
             data.put("duration", task.getDuration());
@@ -117,7 +119,7 @@ public class ReviewController {
             result.put("data", data);
         } catch (Exception e) {
             result.put("code", 500);
-            result.put("message", e.getMessage());
+            result.put("message", e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName());
         }
         return result;
     }

@@ -8,12 +8,12 @@ import plus.gaga.middleware.sdk.OpenAiCodeReview;
 import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
 import plus.gaga.middleware.sdk.analyzer.model.ReviewSuggestion;
 import plus.gaga.middleware.sdk.analyzer.model.RiskItem;
-import plus.gaga.middleware.sdk.context.ContextCollector;
-import plus.gaga.middleware.sdk.context.FileContext;
+import plus.gaga.middleware.sdk.domain.context.ContextCollector;
+import plus.gaga.middleware.sdk.domain.context.FileContext;
 import plus.gaga.middleware.sdk.domain.model.Message;
 import plus.gaga.middleware.sdk.service.ReviewRecordService;
 import plus.gaga.middleware.sdk.service.ReviewTaskManager;
-import plus.gaga.middleware.sdk.types.utils.WXAccessTokenUtils;
+import plus.gaga.middleware.sdk.utils.WXAccessTokenUtils;
 
 import javax.annotation.PreDestroy;
 import java.io.OutputStream;

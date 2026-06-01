@@ -1,4 +1,4 @@
-package plus.gaga.middleware.sdk.context;
+package plus.gaga.middleware.sdk.domain.context;
 
 /**
  * 文件上下文 - 包含文件的完整信息

@@ -4,14 +4,13 @@ import plus.gaga.middleware.sdk.analyzer.model.CodeAnalysisResult;
 import plus.gaga.middleware.sdk.analyzer.model.ChangeSummary;
 import plus.gaga.middleware.sdk.analyzer.model.RiskItem;
 import plus.gaga.middleware.sdk.analyzer.model.ReviewSuggestion;
-import plus.gaga.middleware.sdk.context.ContextCollector.FullContext;
-import plus.gaga.middleware.sdk.context.FileContext;
+import plus.gaga.middleware.sdk.domain.context.ContextCollector.FullContext;
+import plus.gaga.middleware.sdk.domain.context.FileContext;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.*;
-import java.util.stream.Collectors;
 
 /**
  * 分层分析器 - 支持多层次代码分析

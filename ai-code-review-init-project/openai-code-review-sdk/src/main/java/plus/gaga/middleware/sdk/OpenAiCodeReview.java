@@ -7,10 +7,10 @@ import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import plus.gaga.middleware.sdk.analyzer.HierarchicalAnalyzer;
-import plus.gaga.middleware.sdk.context.ContextCollector;
+import plus.gaga.middleware.sdk.domain.context.ContextCollector;
 import plus.gaga.middleware.sdk.domain.model.Message;
-import plus.gaga.middleware.sdk.github.GitHubApiClient;
-import plus.gaga.middleware.sdk.types.utils.WXAccessTokenUtils;
+import plus.gaga.middleware.sdk.domain.github.GitHubApiClient;
+import plus.gaga.middleware.sdk.utils.WXAccessTokenUtils;
 
 import java.io.*;
 import java.net.HttpURLConnection;

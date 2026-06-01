@@ -4,7 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import plus.gaga.middleware.sdk.domain.model.ChatCompletionRequest;
 import plus.gaga.middleware.sdk.domain.model.ChatCompletionSyncResponse;
 import plus.gaga.middleware.sdk.domain.model.Model;
-import plus.gaga.middleware.sdk.types.utils.BearerTokenUtils;
+import plus.gaga.middleware.sdk.utils.BearerTokenUtils;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;

@@ -42,37 +42,37 @@ AI Code Review 是一个基于人工智能的代码评审工具，帮助开发�
 
 #### 后端技术
 
-| 技术 | 版本 | 用途 |
-|------|------|------|
-| **Java** | 1.8 | 主要编程语言 |
-| **Spring Boot** | 2.7.12 | 应用框架 |
-| **Spring MVC** | - | Web 框架 |
-| **MyBatis Plus** | 3.5.3.1 | ORM 框架 |
-| **MySQL** | 8.0 | 生产数据库 |
-| **H2** | - | 内存数据库（测试环境） |
-| **Druid** | 1.2.18 | 数据库连接池 |
-| **Eclipse JGit** | 5.13.0 | Git 操作 |
-| **FastJSON2** | - | JSON 序列化 |
-| **Auth0 JWT** | - | 智谱AI API 认证 |
-| **Google Guava** | - | Token 缓存 |
+| 技术               | 版本      | 用途          |
+| ---------------- | ------- | ----------- |
+| **Java**         | 1.8     | 主要编程语言      |
+| **Spring Boot**  | 2.7.12  | 应用框架        |
+| **Spring MVC**   | -       | Web 框架      |
+| **MyBatis Plus** | 3.5.3.1 | ORM 框架      |
+| **MySQL**        | 8.0     | 生产数据库       |
+| **H2**           | -       | 内存数据库（测试环境） |
+| **Druid**        | 1.2.18  | 数据库连接池      |
+| **Eclipse JGit** | 5.13.0  | Git 操作      |
+| **FastJSON2**    | -       | JSON 序列化    |
+| **Auth0 JWT**    | -       | 智谱AI API 认证 |
+| **Google Guava** | -       | Token 缓存    |
 
 #### 前端技术
 
-| 技术 | 版本 | 用途 |
-|------|------|------|
-| **Vue** | 3 | 前端框架 |
-| **Vite** | 5 | 构建工具 |
-| **Naive UI** | - | UI 组件库 |
-| **Pinia** | - | 状态管理 |
-| **Vue Router** | - | 路由管理 |
+| 技术             | 版本  | 用途     |
+| -------------- | --- | ------ |
+| **Vue**        | 3   | 前端框架   |
+| **Vite**       | 5   | 构建工具   |
+| **Naive UI**   | -   | UI 组件库 |
+| **Pinia**      | -   | 状态管理   |
+| **Vue Router** | -   | 路由管理   |
 
 #### 外部服务
 
-| 服务 | 用途 |
-|------|------|
-| **智谱AI API** | GLM-4-Flash 模型，代码分析 |
-| **GitHub API** | 获取 PR 信息、文件变更 |
-| **微信公众号 API** | 发送模板消息通知 |
+| 服务             | 用途                  |
+| -------------- | ------------------- |
+| **智谱AI API**   | GLM-4-Flash 模型，代码分析 |
+| **GitHub API** | 获取 PR 信息、文件变更       |
+| **微信公众号 API**  | 发送模板消息通知            |
 
 ---
 
@@ -283,35 +283,35 @@ jobs:
 
 ### 审查相关接口
 
-| 接口 | 方法 | 说明 |
-|------|------|------|
-| `/webhook` | POST | 接收 GitHub Webhook 事件 |
-| `/api/review/start` | POST | 提交审查任务 |
-| `/api/review/status` | POST | 查询审查任务状态 |
-| `/api/review/result` | POST | 获取审查结果 |
-| `/api/review/history` | POST | 查询 PR 历史审查记录 |
+| 接口                    | 方法   | 说明                   |
+| --------------------- | ---- | -------------------- |
+| `/webhook`            | POST | 接收 GitHub Webhook 事件 |
+| `/api/review/start`   | POST | 提交审查任务               |
+| `/api/review/status`  | POST | 查询审查任务状态             |
+| `/api/review/result`  | POST | 获取审查结果               |
+| `/api/review/history` | POST | 查询 PR 历史审查记录         |
 
 ### PR 相关接口
 
-| 接口 | 方法 | 说明 |
-|------|------|------|
-| `/api/prs` | GET | 获取仓库 PR 列表 |
+| 接口                | 方法  | 说明           |
+| ----------------- | --- | ------------ |
+| `/api/prs`        | GET | 获取仓库 PR 列表   |
 | `/api/pr/details` | GET | 获取 PR 代码变更详情 |
 
 ### 仓库相关接口
 
-| 接口 | 方法 | 说明 |
-|------|------|------|
-| `/api/repo/list` | GET | 查询仓库列表 |
-| `/api/repo/add` | POST | 添加仓库 |
-| `/api/repo/delete/{id}` | DELETE | 删除仓库 |
+| 接口                      | 方法     | 说明     |
+| ----------------------- | ------ | ------ |
+| `/api/repo/list`        | GET    | 查询仓库列表 |
+| `/api/repo/add`         | POST   | 添加仓库   |
+| `/api/repo/delete/{id}` | DELETE | 删除仓库   |
 
 ### 系统接口
 
-| 接口 | 方法 | 说明 |
-|------|------|------|
-| `/api/status` | GET | 查看服务状态 |
-| `/api/task` | GET | 查询所有任务状态 |
+| 接口                   | 方法  | 说明       |
+| -------------------- | --- | -------- |
+| `/api/status`        | GET | 查看服务状态   |
+| `/api/task`          | GET | 查询所有任务状态 |
 | `/api/task/{taskId}` | GET | 查询指定任务状态 |
 
 ---
@@ -320,25 +320,25 @@ jobs:
 
 ### 必需的环境变量
 
-| 变量名 | 说明 | 示例 |
-|--------|------|------|
-| `CODE_TOKEN` | GitHub Personal Access Token | `ghp_xxxxxxxxxxxx` |
-| `ZHIPU_API_KEY_SECRET` | 智谱AI API 密钥 | `apiKey.apiSecret` |
+| 变量名                    | 说明                           | 示例                 |
+| ---------------------- | ---------------------------- | ------------------ |
+| `CODE_TOKEN`           | GitHub Personal Access Token | `ghp_xxxxxxxxxxxx` |
+| `ZHIPU_API_KEY_SECRET` | 智谱AI API 密钥                  | `apiKey.apiSecret` |
 
 ### 数据库配置（本地开发）
 
-| 变量名 | 说明 | 示例 |
-|--------|------|------|
-| `SPRING_DATASOURCE_URL` | 数据库连接 URL | `jdbc:mysql://localhost:3306/ai_code_review` |
-| `SPRING_DATASOURCE_USERNAME` | 数据库用户名 | `root` |
-| `SPRING_DATASOURCE_PASSWORD` | 数据库密码 | `123456` |
+| 变量名                          | 说明        | 示例                                           |
+| ---------------------------- | --------- | -------------------------------------------- |
+| `SPRING_DATASOURCE_URL`      | 数据库连接 URL | `jdbc:mysql://localhost:3306/ai_code_review` |
+| `SPRING_DATASOURCE_USERNAME` | 数据库用户名    | `root`                                       |
+| `SPRING_DATASOURCE_PASSWORD` | 数据库密码     | `123456`                                     |
 
 ### GitHub Actions 配置
 
-| 变量名 | 说明 | 示例 |
-|--------|------|------|
-| `SPRING_DATASOURCE_URL` | H2 内存数据库 | `jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1` |
-| `SPRING_DATASOURCE_DRIVER_CLASS_NAME` | H2 驱动 | `org.h2.Driver` |
+| 变量名                                   | 说明       | 示例                                     |
+| ------------------------------------- | -------- | -------------------------------------- |
+| `SPRING_DATASOURCE_URL`               | H2 内存数据库 | `jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1` |
+| `SPRING_DATASOURCE_DRIVER_CLASS_NAME` | H2 驱动    | `org.h2.Driver`                        |
 
 ---
 
@@ -452,16 +452,16 @@ npm run build
 
 ## 账号信息
 
-| 平台 | 用户名 | 用途 |
-|------|--------|------|
-| GitHub | Qiao0019 | 测试验证仓库、日志仓库 |
-| Gitee | qiao-yongheng | 核心代码仓库 |
+| 平台     | 用户名           | 用途          |
+| ------ | ------------- | ----------- |
+| GitHub | Qiao0019      | 测试验证仓库、日志仓库 |
+| Gitee  | qiao-yongheng | 核心代码仓库      |
 
 ### 仓库地址
 
-- **核心代码**：https://gitee.com/qiao-yongheng/ai-code-review
-- **测试验证**：https://github.com/Qiao0019/openAl_coding
-- **审查日志**：https://github.com/Qiao0019/openAI-code-review-log
+- **核心代码仓库（主仓库）**：https://gitee.com/qiao-yongheng/ai-code-review
+- **测试验证仓库（辅助仓库）**：https://github.com/Qiao0019/ai-code-review-test
+- **审查日志仓库（辅助仓库）**：https://github.com/Qiao0019/openAI-code-review-log
 
 ---
 
@@ -480,15 +480,3 @@ npm run build
 - ✅ 集成智谱AI API
 - ✅ 实现微信公众号通知
 - ✅ 完成 Vue 3 前端界面
-
----
-
-## 许可证
-
-本项目仅供学习和研究使用。
-
----
-
-## 联系方式
-
-如有问题或建议，请通过 GitHub Issues 反馈。

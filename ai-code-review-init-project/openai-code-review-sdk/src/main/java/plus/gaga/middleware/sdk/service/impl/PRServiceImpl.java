@@ -2,9 +2,9 @@ package plus.gaga.middleware.sdk.service.impl;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import plus.gaga.middleware.sdk.github.FileChange;
-import plus.gaga.middleware.sdk.github.GitHubApiClient;
-import plus.gaga.middleware.sdk.github.PullRequestInfo;
+import plus.gaga.middleware.sdk.domain.github.FileChange;
+import plus.gaga.middleware.sdk.domain.github.GitHubApiClient;
+import plus.gaga.middleware.sdk.domain.github.PullRequestInfo;
 import plus.gaga.middleware.sdk.service.PRService;
 
 import java.util.*;

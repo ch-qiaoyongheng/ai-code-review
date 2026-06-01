@@ -235,17 +235,41 @@ export const useReviewStore = defineStore('review', () => {
   const pollReviewStatus = async () => {
     if (!taskId.value) return
 
+    let retryCount = 0
+    const maxRetries = 10 // 最多重试 10 次（约 20 秒）
+
     const poll = async () => {
       try {
         const statusResult = await getReviewStatus(taskId.value)
+
+        // 如果返回 404（任务不存在）或 500（服务器错误），可能是任务还在初始化，继续重试
+        if (statusResult.code === 404 || statusResult.code === 500) {
+          retryCount++
+          console.log(`任务状态查询返回 ${statusResult.code}，重试 ${retryCount}/${maxRetries}`)
+          if (retryCount < maxRetries) {
+            // 继续轮询，等待任务初始化
+            setTimeout(poll, 2000)
+            return
+          } else {
+            // 超过最大重试次数，才显示错误
+            error.value = statusResult.message || '任务初始化超时，请重试'
+            loading.value = false
+            stopProgressAnimation()
+            return
+          }
+        }
+
         const taskData = statusResult.data
 
         if (!taskData) {
-          error.value = statusResult.message || '任务不存在'
+          error.value = statusResult.message || '获取任务状态失败'
           loading.value = false
           stopProgressAnimation()
           return
         }
+
+        // 重置重试计数器
+        retryCount = 0
 
         reviewStatus.value = taskData.status?.toLowerCase() || 'running'
 

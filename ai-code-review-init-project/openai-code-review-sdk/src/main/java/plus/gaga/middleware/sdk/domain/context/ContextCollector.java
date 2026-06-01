@@ -1,9 +1,9 @@
-package plus.gaga.middleware.sdk.context;
+package plus.gaga.middleware.sdk.domain.context;
 
-import plus.gaga.middleware.sdk.github.FileChange;
-import plus.gaga.middleware.sdk.github.GitHubApiClient;
-import plus.gaga.middleware.sdk.github.PullRequestInfo;
-import plus.gaga.middleware.sdk.github.ReviewComment;
+import plus.gaga.middleware.sdk.domain.github.FileChange;
+import plus.gaga.middleware.sdk.domain.github.GitHubApiClient;
+import plus.gaga.middleware.sdk.domain.github.PullRequestInfo;
+import plus.gaga.middleware.sdk.domain.github.ReviewComment;
 
 import java.util.ArrayList;
 import java.util.HashMap;
