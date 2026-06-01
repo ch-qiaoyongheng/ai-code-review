@@ -4,6 +4,12 @@
 
 AI Code Review 是一个基于人工智能的代码评审工具，帮助开发者提升 Pull Request 的 Review 效率与质量。系统通过 GitHub Actions 自动触发，集成智谱AI（GLM模型）进行智能代码分析，并将评审结果推送到日志仓库，同时通过微信公众号发送通知。
 
+演示demo：
+
+[七牛云 × XEngineer 暑期实训营「第二批次议题」参赛作品demo视频_哔哩哔哩_bilibili]
+
+(https://www.bilibili.com/video/BV1PmVD6nE3H/?spm_id_from=333.788.top_right_bar_window_history.content.click&vd_source=3ac65121bd3ffede08ea77f82f89b59f)
+
 ### 核心价值
 
 - **自动化**：PR 创建时自动触发评审，无需人工干预
