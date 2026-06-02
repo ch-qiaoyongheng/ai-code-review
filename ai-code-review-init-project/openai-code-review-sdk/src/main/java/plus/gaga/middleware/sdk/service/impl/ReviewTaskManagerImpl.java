@@ -89,35 +89,26 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
 
                 task.setContext(context);
                 task.setResult(result);
-                task.setStatus(TaskStatus.COMPLETED);
-                task.setEndTime(System.currentTimeMillis());
-
-                // 更新数据库状态
-                try {
-                    reviewRecordService.updateStatus(taskId, "completed");
-                } catch (Exception e) {
-                    System.err.println("更新数据库状态失败: " + e.getMessage());
-                }
 
                 // 写入日志
+                String logUrl = null;
                 try {
                     String markdown = result.toMarkdown();
                     String jsonData = convertToJson(taskId, repoOwner, repoName, prNumber, result, context);
 
-                    // 详细日志：JSON 数据是否生成成功
                     if (jsonData != null && !jsonData.isEmpty()) {
                         System.out.println("JSON 数据生成成功，长度: " + jsonData.length());
                     } else {
                         System.err.println("警告：JSON 数据生成失败或为空");
                     }
 
-                    String logUrl = OpenAiCodeReview.writeLogWithJson(codeToken, markdown, jsonData);
+                    logUrl = OpenAiCodeReview.writeLogWithJson(codeToken, markdown, jsonData);
                     String jsonUrl = logUrl != null ? logUrl.replace(".md", ".json") : null;
 
                     task.setLogUrl(logUrl);
                     task.setJsonUrl(jsonUrl);
-                    logUrlMap.put(taskId, logUrl); // 保存 logUrl 到 map
-                    jsonUrlMap.put(taskId, jsonUrl); // 保存 jsonUrl 到 map
+                    logUrlMap.put(taskId, logUrl);
+                    jsonUrlMap.put(taskId, jsonUrl);
                     System.out.println("日志已保存: " + logUrl);
                     System.out.println("JSON 文件 URL: " + jsonUrl);
 
@@ -129,8 +120,24 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                             System.err.println("任务完成回调失败: " + ex.getMessage());
                         }
                     }
+                } catch (Exception e) {
+                    System.err.println("写入日志失败: " + e.getMessage());
+                    e.printStackTrace();
+                }
 
-                    // 推送微信通知
+                // 所有操作完成后，再设置任务状态为 COMPLETED
+                task.setStatus(TaskStatus.COMPLETED);
+                task.setEndTime(System.currentTimeMillis());
+
+                // 更新数据库状态
+                try {
+                    reviewRecordService.updateStatus(taskId, "completed");
+                } catch (Exception e) {
+                    System.err.println("更新数据库状态失败: " + e.getMessage());
+                }
+
+                // 推送微信通知
+                if (logUrl != null) {
                     try {
                         String projectName = repoOwner + "/" + repoName;
                         pushMessage(projectName, logUrl);
@@ -138,9 +145,6 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                     } catch (Exception e) {
                         System.err.println("微信通知发送失败: " + e.getMessage());
                     }
-                } catch (Exception e) {
-                    System.err.println("写入日志失败: " + e.getMessage());
-                    e.printStackTrace();
                 }
 
             } catch (Exception e) {
