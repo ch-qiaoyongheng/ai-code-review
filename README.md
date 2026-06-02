@@ -2,7 +2,9 @@
 
 ## 项目简介
 
-AI Code Review 是一个基于人工智能的代码评审工具，帮助开发者提升 Pull Request 的 Review 效率与质量。系统通过 GitHub Actions 自动触发，集成智谱AI（GLM模型）进行智能代码分析，并将评审结果推送到日志仓库，同时通过微信公众号发送通知。
+AI Code Review 是一个基于智谱大模型的代码评审工具，帮助开发者提升 Pull Request 的 Review 效率与质量。
+
+系统通过 GitHub Actions 配置，在目标仓库提交PR时自动触发代码评审，集成智谱AI（GLM模型）进行智能代码分析，并将评审结果推送到日志仓库，同时通过微信公众号自动发送到接收人微信。
 
 演示demo：
 
@@ -12,17 +14,19 @@ AI Code Review 是一个基于人工智能的代码评审工具，帮助开发�
 
 ### 核心价值
 
-- **自动化**：PR 创建时自动触发评审，无需人工干预
+**自动化**：目标仓库 PR 创建时自动触发评审操作，无需人工干预
+
+**即时通知**：评审结束后，评审结果自动推送到目标仓库，并自动推送到评审人的微信上
+
 - **智能化**：AI 分析代码变更，识别潜在问题
 - **结构化**：生成变更总结、风险分析、改进建议
-- **即时通知**：微信公众号推送评审结果
 - **可视化**：Web 界面展示评审结果，支持代码 Diff 预览
 
 ---
 
 ## 技术架构
 
-### 整体架构
+#### 整体架构
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -43,8 +47,6 @@ AI Code Review 是一个基于人工智能的代码评审工具，帮助开发�
 │  微信公众号                                                 │
 └─────────────────────────────────────────────────────────────┘
 ```
-
-### 技术栈
 
 #### 后端技术
 
@@ -81,6 +83,169 @@ AI Code Review 是一个基于人工智能的代码评审工具，帮助开发�
 | **微信公众号 API**  | 发送模板消息通知            |
 
 ---
+
+## 使用指南
+
+### 1. 本地开发
+
+```bash
+# 克隆代码
+git clone https://gitee.com/qiao-yongheng/ai-code-review.git
+cd ai-code-review/ai-code-review-init-project
+
+# 编译项目
+mvn clean compile
+
+# 运行测试
+mvn test -pl openai-code-review-sdk
+
+# 打包
+mvn clean package -DskipTests
+
+# 启动服务
+java -jar openai-code-review-sdk/target/openai-code-review-sdk-1.0.jar --server
+```
+
+### 2. 前端开发
+
+**环境要求**：Node.js 18.18.0
+
+```bash
+cd Frontend
+
+# 安装依赖
+npm install
+
+# 启动开发服务器
+npm run dev    # 端口 3001
+
+# 生产构建
+npm run build
+```
+
+### 3. GitHub Actions 配置（非常重要）
+
+请区分’目标仓库‘和我们的‘代码评审工具仓库’,前者为我们需要进行PR评审服务的仓库，后者为我们的核心工具仓库，下称为’核心代码仓库‘
+
+1. 在’目标仓库‘创建 `.github/workflows/ai-review.yml`文件，将我们的‘核心代码仓库’的ai-code-review-init-project/.github/workflows/ai-review.yml的文件复制过去并提交。
+2. 在‘目标仓库 ’Settings → Secrets 中添加：
+   - `CODE_TOKEN`：GitHub Personal Access Token
+   - `ZHIPU_API_KEY_SECRET`：智谱AI API 密钥
+3. 即实现创建 PR时 触发 Actions流水线，完成PR提交->AI评审->结果自动推送
+
+
+
+
+
+CODE_TOKEN的获取步骤：
+
+1. 打开 你自己的GitHub → 点击右上角头像 → Settings
+
+2. 左侧菜单拉到底 → Developer settings
+
+3. 左侧菜单 → Personal access tokens → Tokens (classic)
+
+4. 点击 Generate new token → Generate new token (classic)
+
+5. 填写：
+   
+   - Note：随便写，比如 ai-code-review
+   - Expiration：选择过期时间（建议 90 天或 No expiration）
+   - Select scopes：勾选 repo（完整仓库权限）
+
+6. 点击 Generate token
+
+7. 立即复制 token（格式：ghp_xxxxxxxxxxxxxxxxxxxx），页面刷新后就看不到了
+   
+   然后把这个 token 填到目标仓库的 Settings → Secrets and variables → Actions → New repository secret，名称填CODE_TOKEN，值填刚才复制的 token。
+
+### 4. 本地环境变量配置（非常重要）
+
+在 IDEA 的 Run Configuration 中配置以下环境变量：
+
+```
+CODE_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
+ZHIPU_API_KEY_SECRET=xxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxx
+```
+
+**配置步骤**：
+
+1. 打开 IDEA → Run → Edit Configurations
+2. 选择 Spring Boot 启动类
+3. 在 Environment variables 中添加：
+   - `CODE_TOKEN`：GitHub Personal Access Token（用于访问 GitHub API）
+   - `ZHIPU_API_KEY_SECRET`：智谱AI API 密钥（格式：`apiKey.apiSecret`）
+
+**环境变量说明**：
+
+| 变量名                    | 获取方式                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `CODE_TOKEN`           | GitHub → Settings → Developer settings → Personal access tokens → Generate new token |
+| `ZHIPU_API_KEY_SECRET` | 智谱AI 开放平台 → API 密钥 → 复制 apiKey.apiSecret                                             |
+
+### 5. 配置微信公众平台
+
+要实现自动发送评审结果到微信平台，需要四个参数：
+
+| 参数     | 说明        | 示例                                    |
+| ------ | --------- | ------------------------------------- |
+| APPID  | 公众号应用ID   | wx57683******0e71                     |
+| SECRET | 公众号应用密钥   | 975acfc460a96e**********8ba2c3da      |
+| 模板ID   | 模板消息ID    | BJTJ2kPjcAjXq1g**********HUEP2A3sTVeo |
+| OpenID | 接收通知的用户ID | oia6s2**********wzMspl0               |
+
+下面是详细的配置步骤：
+
+   一、登录测试号平台
+
+1. 打开 https://mp.weixin.qq.com/debug/cgi-bin/sandbox?t=sandbox/login
+
+2. 微信扫码登录（不需要认证，不需要公众号）
+   
+   二、获取 APPID 和 SECRET
+   
+   登录后页面直接显示：
+- appID（测试号 appId）
+
+- appsecret（测试号 appsecret）
+  
+  直接复制即可。
+  
+  三、获取用户 OpenID
+  
+  同一个页面往下拉，找到 用户列表：
+1. 用你的微信扫描页面上的 测试号二维码（关注测试号）
+
+2. 刷新页面，用户列表里会出现你的 微信号 和 OpenID
+
+3. 直接复制 OpenID
+   
+   四、设置模板消息
+   
+   同一个页面继续往下拉，找到 模板消息接口：
+
+4. 新增测试模板
+   
+   - 模板标题：随便写，比如 代码评审通知
+   - 模板内容：填写模板字段，比如：
+     项目名称：{{project.DATA}}
+     审查结果：{{review.DATA}}
+
+5. 点击 提交
+
+6. 生成一个 模板ID，直接复制
+   
+   六、配置到项目里
+   
+   前端（stores/review.js）：
+   appId: '你的appID',
+   secret: '你的appsecret',
+   templateId: '你的模板ID',
+   openId: '你的OpenID'
+   
+   后端（Message.java）：
+   private String touser = "你的OpenID";
+   private String template_id = "你的模板ID";
 
 ## 核心功能
 
@@ -214,6 +379,10 @@ https://github.com/Qiao0019/openAI-code-review-log
 └── review-index.json                # 审查索引
 ```
 
+- **核心代码仓库（主仓库）**：https://gitee.com/qiao-yongheng/ai-code-review
+- **测试验证仓库（辅助仓库）**：[GitHub - Qiao0019/ai-code-review-test: 测试Al代码审查工具的仓库 · GitHub](https://github.com/Qiao0019/ai-code-review-test)
+- **审查日志仓库（辅助仓库）**：[GitHub - Qiao0019/openAI-code-review-log · GitHub](https://github.com/Qiao0019/openAI-code-review-log)
+
 ---
 
 ## 核心流程
@@ -320,34 +489,6 @@ jobs:
 | `/api/task`          | GET | 查询所有任务状态 |
 | `/api/task/{taskId}` | GET | 查询指定任务状态 |
 
----
-
-## 环境变量配置
-
-### 必需的环境变量
-
-| 变量名                    | 说明                           | 示例                 |
-| ---------------------- | ---------------------------- | ------------------ |
-| `CODE_TOKEN`           | GitHub Personal Access Token | `ghp_xxxxxxxxxxxx` |
-| `ZHIPU_API_KEY_SECRET` | 智谱AI API 密钥                  | `apiKey.apiSecret` |
-
-### 数据库配置（本地开发）
-
-| 变量名                          | 说明        | 示例                                           |
-| ---------------------------- | --------- | -------------------------------------------- |
-| `SPRING_DATASOURCE_URL`      | 数据库连接 URL | `jdbc:mysql://localhost:3306/ai_code_review` |
-| `SPRING_DATASOURCE_USERNAME` | 数据库用户名    | `root`                                       |
-| `SPRING_DATASOURCE_PASSWORD` | 数据库密码     | `123456`                                     |
-
-### GitHub Actions 配置
-
-| 变量名                                   | 说明       | 示例                                     |
-| ------------------------------------- | -------- | -------------------------------------- |
-| `SPRING_DATASOURCE_URL`               | H2 内存数据库 | `jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1` |
-| `SPRING_DATASOURCE_DRIVER_CLASS_NAME` | H2 驱动    | `org.h2.Driver`                        |
-
----
-
 ## 部署架构
 
 ### 开发环境
@@ -406,68 +547,6 @@ Spring Boot 应用（端口 8080）
 - 🔲 团队协作和审查历史统计
 - 🔲 IDE 插件集成
 - 🔲 审查结果导出（PDF、HTML）
-
----
-
-## 使用指南
-
-### 1. 本地开发
-
-```bash
-# 克隆代码
-git clone https://gitee.com/qiao-yongheng/ai-code-review.git
-cd ai-code-review/ai-code-review-init-project
-
-# 编译项目
-mvn clean compile
-
-# 运行测试
-mvn test -pl openai-code-review-sdk
-
-# 打包
-mvn clean package -DskipTests
-
-# 启动服务
-java -jar openai-code-review-sdk/target/openai-code-review-sdk-1.0.jar --server
-```
-
-### 2. 前端开发
-
-```bash
-cd Frontend
-
-# 安装依赖
-npm install
-
-# 启动开发服务器
-npm run dev    # 端口 3001
-
-# 生产构建
-npm run build
-```
-
-### 3. GitHub Actions 配置
-
-1. 在目标仓库创建 `.github/workflows/ai-review.yml`
-2. 在仓库 Settings → Secrets 中添加：
-   - `CODE_TOKEN`：GitHub Personal Access Token
-   - `ZHIPU_API_KEY_SECRET`：智谱AI API 密钥
-3. 创建 PR 触发 Actions
-
----
-
-## 账号信息
-
-| 平台     | 用户名           | 用途          |
-| ------ | ------------- | ----------- |
-| GitHub | Qiao0019      | 测试验证仓库、日志仓库 |
-| Gitee  | qiao-yongheng | 核心代码仓库      |
-
-### 仓库地址
-
-- **核心代码仓库（主仓库）**：https://gitee.com/qiao-yongheng/ai-code-review
-- **测试验证仓库（辅助仓库）**：https://github.com/Qiao0019/ai-code-review-test
-- **审查日志仓库（辅助仓库）**：https://github.com/Qiao0019/openAI-code-review-log
 
 ---
 
