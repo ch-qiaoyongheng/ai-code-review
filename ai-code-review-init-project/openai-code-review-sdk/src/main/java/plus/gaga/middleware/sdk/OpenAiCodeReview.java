@@ -108,9 +108,16 @@ public class OpenAiCodeReview {
         String log = analysisResult.toMarkdown();
         System.out.println("code review：\n" + log);
 
-        // 写入评审日志
-        String logUrl = writeLog(token, log);
+        // 写入评审日志（含 JSON）
+        String taskId = owner + "/" + repo + "/pr/" + prNumber + "/" + System.currentTimeMillis();
+        String logUrl = writeLogWithJson(token, log, convertAnalysisToJson(taskId, owner, repo, prNumber, analysisResult, context));
+        String jsonUrl = logUrl != null ? logUrl.replace(".md", ".json") : null;
         System.out.println("writeLog：" + logUrl);
+        System.out.println("jsonUrl：" + jsonUrl);
+
+        // 更新 review-index.json 索引
+        String repoUrl = "https://github.com/" + owner + "/" + repo;
+        updateReviewIndex(token, repoUrl, prNumber, taskId, logUrl, jsonUrl);
 
         // 消息通知
         System.out.println("pushMessage：" + logUrl);
@@ -239,6 +246,146 @@ public class OpenAiCodeReview {
             }
         }
         dir.delete();
+    }
+
+    /**
+     * 将分析结果转换为 JSON 格式
+     */
+    private static String convertAnalysisToJson(String taskId, String owner, String repo, int prNumber,
+                                                  HierarchicalAnalyzer.LayeredAnalysisResult result,
+                                                  ContextCollector.FullContext context) {
+        try {
+            java.util.Map<String, Object> json = new java.util.LinkedHashMap<>();
+            json.put("taskId", taskId);
+            json.put("repoUrl", "https://github.com/" + owner + "/" + repo);
+            json.put("prNumber", prNumber);
+            json.put("createdAt", new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'").format(new Date()));
+
+            // 构建 summary
+            java.util.Map<String, Object> summary = new java.util.LinkedHashMap<>();
+            java.util.Map<String, Object> prInfo = new java.util.LinkedHashMap<>();
+            prInfo.put("title", owner + "/" + repo + " PR #" + prNumber);
+            prInfo.put("author", owner);
+
+            if (context != null && context.getFileContexts() != null) {
+                int filesChanged = context.getFileContexts().size();
+                int additions = 0;
+                int deletions = 0;
+                for (plus.gaga.middleware.sdk.domain.context.FileContext fc : context.getFileContexts()) {
+                    additions += fc.getAdditions();
+                    deletions += fc.getDeletions();
+                }
+                prInfo.put("filesChanged", filesChanged);
+                prInfo.put("additions", additions);
+                prInfo.put("deletions", deletions);
+            }
+
+            summary.put("prInfo", prInfo);
+
+            if (result.getGlobalResult() != null && result.getGlobalResult().getChangeSummary() != null) {
+                summary.put("summary", result.getGlobalResult().getChangeSummary().getSummary());
+            }
+
+            json.put("summary", summary);
+
+            // 构建 risks
+            java.util.List<java.util.Map<String, Object>> risks = new java.util.ArrayList<>();
+            if (result.getGlobalResult() != null && result.getGlobalResult().getRisks() != null) {
+                for (plus.gaga.middleware.sdk.analyzer.model.RiskItem risk : result.getGlobalResult().getRisks()) {
+                    java.util.Map<String, Object> riskMap = new java.util.LinkedHashMap<>();
+                    riskMap.put("level", risk.getLevel());
+                    riskMap.put("title", risk.getType());
+                    riskMap.put("description", risk.getDescription());
+                    riskMap.put("location", risk.getFilename());
+                    riskMap.put("suggestion", risk.getSuggestion());
+                    risks.add(riskMap);
+                }
+            }
+            json.put("risks", risks);
+
+            // 构建 suggestions
+            java.util.List<java.util.Map<String, Object>> suggestions = new java.util.ArrayList<>();
+            if (result.getGlobalResult() != null && result.getGlobalResult().getSuggestions() != null) {
+                for (plus.gaga.middleware.sdk.analyzer.model.ReviewSuggestion suggestion : result.getGlobalResult().getSuggestions()) {
+                    java.util.Map<String, Object> suggestionMap = new java.util.LinkedHashMap<>();
+                    suggestionMap.put("priority", suggestion.getPriority());
+                    suggestionMap.put("category", suggestion.getCategory());
+                    suggestionMap.put("title", suggestion.getCategory());
+                    suggestionMap.put("description", suggestion.getContent());
+                    suggestionMap.put("file", suggestion.getFilename());
+                    suggestionMap.put("suggestion", suggestion.getContent());
+                    suggestions.add(suggestionMap);
+                }
+            }
+            json.put("suggestions", suggestions);
+
+            return JSON.toJSONString(json);
+        } catch (Exception e) {
+            System.err.println("转换 JSON 失败: " + e.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * 更新 review-index.json 索引
+     */
+    private static void updateReviewIndex(String token, String repoUrl, int prNumber, String taskId, String logUrl, String jsonUrl) {
+        try {
+            GitHubApiClient client = new GitHubApiClient(token);
+            String indexFile = "review-index.json";
+
+            // 读取现有索引
+            com.alibaba.fastjson2.JSONArray array;
+            try {
+                String content = client.getFileContent("Qiao0019", "openAI-code-review-log", indexFile);
+                if (content != null && !content.isEmpty()) {
+                    array = com.alibaba.fastjson2.JSON.parseArray(content);
+                } else {
+                    array = new com.alibaba.fastjson2.JSONArray();
+                }
+            } catch (Exception e) {
+                System.out.println("读取索引文件失败，将创建新索引: " + e.getMessage());
+                array = new com.alibaba.fastjson2.JSONArray();
+            }
+
+            // 查找并更新或添加记录
+            boolean found = false;
+            for (int i = 0; i < array.size(); i++) {
+                com.alibaba.fastjson2.JSONObject obj = array.getJSONObject(i);
+                if (repoUrl.equals(obj.getString("repoUrl")) && prNumber == obj.getIntValue("prNumber")) {
+                    obj.put("taskId", taskId);
+                    if (logUrl != null) {
+                        obj.put("logUrl", logUrl);
+                    }
+                    if (jsonUrl != null) {
+                        obj.put("jsonUrl", jsonUrl);
+                    }
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                com.alibaba.fastjson2.JSONObject obj = new com.alibaba.fastjson2.JSONObject();
+                obj.put("repoUrl", repoUrl);
+                obj.put("prNumber", prNumber);
+                obj.put("taskId", taskId);
+                if (logUrl != null) {
+                    obj.put("logUrl", logUrl);
+                }
+                if (jsonUrl != null) {
+                    obj.put("jsonUrl", jsonUrl);
+                }
+                array.add(obj);
+            }
+
+            // 保存索引
+            client.createOrUpdateFile("Qiao0019", "openAI-code-review-log", indexFile,
+                    array.toJSONString(), "Update review index via Actions");
+            System.out.println("review-index.json 已更新");
+        } catch (Exception e) {
+            System.err.println("更新 review-index.json 失败: " + e.getMessage());
+        }
     }
 
     private static String generateRandomString(int length) {

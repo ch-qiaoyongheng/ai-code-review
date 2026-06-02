@@ -52,6 +52,8 @@ public class ReviewServiceImpl implements ReviewService {
     @PostConstruct
     public void init() {
         loadIndexFromRepo();
+        // 注册回调：任务完成后自动更新索引
+        taskManager.setOnTaskComplete(this::saveIndexToRepo);
     }
 
     @Override
@@ -138,16 +140,21 @@ public class ReviewServiceImpl implements ReviewService {
                 // 如果数据库中没有 jsonUrl 字段，尝试从内存任务获取
                 if (result.get("jsonUrl") == null) {
                     ReviewTaskManager.ReviewTask task = taskManager.getTask(taskId);
-                    if (task != null && task.getLogUrl() != null) {
-                        String jsonUrl = task.getLogUrl().replace(".md", ".json");
-                        result.put("jsonUrl", jsonUrl);
-                        result.put("logUrl", task.getLogUrl());
+                    if (task != null) {
+                        if (task.getJsonUrl() != null) {
+                            result.put("jsonUrl", task.getJsonUrl());
+                        }
+                        if (task.getLogUrl() != null) {
+                            result.put("logUrl", task.getLogUrl());
+                        }
 
                         // 更新数据库中的结果
-                        try {
-                            reviewRecordService.updateResult(taskId, JSON.toJSONString(result));
-                        } catch (Exception e) {
-                            System.out.println("更新数据库中的 jsonUrl 失败: " + e.getMessage());
+                        if (result.get("jsonUrl") != null || result.get("logUrl") != null) {
+                            try {
+                                reviewRecordService.updateResult(taskId, JSON.toJSONString(result));
+                            } catch (Exception e) {
+                                System.out.println("更新数据库中的 URL 失败: " + e.getMessage());
+                            }
                         }
                     }
                 }
@@ -178,9 +185,9 @@ public class ReviewServiceImpl implements ReviewService {
         // 添加日志 URL
         if (task.getLogUrl() != null) {
             frontendResult.put("logUrl", task.getLogUrl());
-            // 添加 JSON 文件 URL（将 .md 替换为 .json）
-            String jsonUrl = task.getLogUrl().replace(".md", ".json");
-            frontendResult.put("jsonUrl", jsonUrl);
+        }
+        if (task.getJsonUrl() != null) {
+            frontendResult.put("jsonUrl", task.getJsonUrl());
         }
 
         // 保存结果到数据库
@@ -498,9 +505,14 @@ public class ReviewServiceImpl implements ReviewService {
 
                     // 保存 logUrl 和 jsonUrl
                     String logUrl = taskManager.getLogUrl(entry.getValue());
+                    String jsonUrl = taskManager.getJsonUrl(entry.getValue());
+                    System.out.println("索引更新 - taskId: " + entry.getValue() + ", logUrl: " + logUrl + ", jsonUrl: " + jsonUrl);
+
                     if (logUrl != null) {
                         obj.put("logUrl", logUrl);
-                        obj.put("jsonUrl", logUrl.replace(".md", ".json"));
+                    }
+                    if (jsonUrl != null) {
+                        obj.put("jsonUrl", jsonUrl);
                     }
 
                     array.add(obj);
@@ -514,7 +526,7 @@ public class ReviewServiceImpl implements ReviewService {
                     "Update review index"
             );
 
-            System.out.println("审查索引已保存到日志仓库");
+            System.out.println("审查索引已保存到日志仓库，共 " + array.size() + " 条记录");
         } catch (Exception e) {
             System.out.println("保存审查索引失败: " + e.getMessage());
         }

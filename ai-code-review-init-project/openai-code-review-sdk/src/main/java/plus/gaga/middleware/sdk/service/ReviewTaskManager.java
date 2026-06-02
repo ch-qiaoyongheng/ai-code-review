@@ -28,9 +28,19 @@ public interface ReviewTaskManager {
     String getLogUrl(String taskId);
 
     /**
+     * 获取任务的 JSON URL
+     */
+    String getJsonUrl(String taskId);
+
+    /**
      * 获取所有任务
      */
     Map<String, ReviewTask> getAllTasks();
+
+    /**
+     * 设置任务完成回调
+     */
+    void setOnTaskComplete(Runnable callback);
 
     /**
      * 关闭任务管理器
@@ -56,6 +66,7 @@ public interface ReviewTaskManager {
         private HierarchicalAnalyzer.LayeredAnalysisResult result;
         private ContextCollector.FullContext context;
         private String logUrl;
+        private String jsonUrl;
         private String errorMessage;
         private long startTime;
         private long endTime;
@@ -143,6 +154,14 @@ public interface ReviewTaskManager {
 
         public void setLogUrl(String logUrl) {
             this.logUrl = logUrl;
+        }
+
+        public String getJsonUrl() {
+            return jsonUrl;
+        }
+
+        public void setJsonUrl(String jsonUrl) {
+            this.jsonUrl = jsonUrl;
         }
     }
 }
