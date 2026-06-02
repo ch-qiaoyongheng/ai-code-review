@@ -1,43 +1,23 @@
 import request from '@/utils/request'
 
 /**
- * 从 GitHub 仓库读取 JSON 文件
+ * 从 GitHub 仓库读取 JSON 文件（通过 raw.githubusercontent.com，无需 base64 解码）
  * @param {string} owner - 仓库所有者
  * @param {string} repo - 仓库名称
  * @param {string} path - 文件路径
  * @returns {Promise} 文件内容
  */
 export const getGitHubFileContent = async (owner, repo, path) => {
-  try {
-    const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`
-    console.log('请求 GitHub API:', url)
+  const url = `https://raw.githubusercontent.com/${owner}/${repo}/main/${path}`
+  console.log('请求 GitHub raw:', url)
 
-    const response = await fetch(url, {
-      headers: {
-        'Accept': 'application/vnd.github.v3+json'
-      }
-    })
+  const response = await fetch(url)
 
-    console.log('GitHub API 响应状态:', response.status)
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      console.error('GitHub API 错误响应:', errorText)
-      throw new Error(`GitHub API error: ${response.status} - ${errorText}`)
-    }
-
-    const data = await response.json()
-    console.log('GitHub API 返回数据:', data)
-
-    // GitHub API 返回 base64 编码的内容
-    const content = atob(data.content)
-    console.log('解码后的内容长度:', content.length)
-
-    return JSON.parse(content)
-  } catch (error) {
-    console.error('读取 GitHub 文件失败:', error.message)
-    throw error
+  if (!response.ok) {
+    throw new Error(`GitHub raw error: ${response.status}`)
   }
+
+  return response.json()
 }
 
 /**

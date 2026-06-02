@@ -66,17 +66,25 @@ export const useReviewStore = defineStore('review', () => {
     try {
       console.log('尝试从 GitHub 读取 JSON:', jsonUrl)
 
-      // 解析 GitHub URL
-      // 格式: https://github.com/Qiao0019/openAI-code-review-log/blob/main/2026-05-31/h04TrGvdm71x.json
-      const urlParts = jsonUrl.replace('https://github.com/', '').split('/')
-      if (urlParts.length < 5) {
-        console.error('URL 格式不正确，parts 数量不足:', urlParts.length)
-        throw new Error('Invalid GitHub URL')
+      if (!jsonUrl || !jsonUrl.startsWith('https://github.com/')) {
+        console.error('URL 不是有效的 GitHub 地址:', jsonUrl)
+        return null
       }
 
-      const owner = urlParts[0]
-      const repo = urlParts[1]
-      const path = urlParts.slice(4).join('/') // 去掉 blob/main 部分
+      // 用 URL 对象解析，更健壮
+      // 格式: https://github.com/Qiao0019/openAI-code-review-log/blob/main/2026-06-02/xxx.json
+      const urlObj = new URL(jsonUrl)
+      const pathParts = urlObj.pathname.split('/').filter(Boolean)
+      // pathParts = ['Qiao0019', 'openAI-code-review-log', 'blob', 'main', '2026-06-02', 'xxx.json']
+
+      if (pathParts.length < 5) {
+        console.error('URL 路径格式不正确:', pathParts)
+        return null
+      }
+
+      const owner = pathParts[0]
+      const repo = pathParts[1]
+      const path = pathParts.slice(4).join('/') // 跳过 blob 和 branch
 
       console.log('解析结果:', { owner, repo, path })
 
@@ -118,18 +126,30 @@ export const useReviewStore = defineStore('review', () => {
         }
       }
 
-      // 后端没有记录，从日志仓库查询
-      console.log('后端没有历史记录，尝试从日志仓库查询...')
-      const logResult = await getHistoryFromLog(repoUrl.value, prNumber.value)
-      const logData = logResult.data
+      // 后端没有记录，直接从 GitHub 读取 review-index.json
+      console.log('后端没有历史记录，直接从 GitHub 日志仓库查询...')
+      const indexData = await getGitHubFileContent('Qiao0019', 'openAI-code-review-log', 'review-index.json')
 
-      if (logData.hasHistory && logData.jsonUrl) {
-        console.log('从日志仓库找到历史记录，jsonUrl:', logData.jsonUrl)
-        const githubData = await loadFromGitHub(logData.jsonUrl)
-        if (githubData) {
-          reviewResult.value = githubData
-          reviewStatus.value = 'completed'
-          return true
+      if (Array.isArray(indexData)) {
+        const entry = indexData.find(item =>
+          item.repoUrl === repoUrl.value && item.prNumber === Number(prNumber.value)
+        )
+
+        if (entry) {
+          // 优先用 jsonUrl，没有则用 logUrl 推导
+          const jsonUrl = entry.jsonUrl || (entry.logUrl ? entry.logUrl.replace('.md', '.json') : null)
+
+          if (jsonUrl && jsonUrl.startsWith('https://github.com/')) {
+            console.log('从 GitHub 索引找到历史记录，jsonUrl:', jsonUrl)
+            const githubData = await loadFromGitHub(jsonUrl)
+            if (githubData) {
+              reviewResult.value = githubData
+              reviewStatus.value = 'completed'
+              return true
+            }
+          } else {
+            console.log('索引记录缺少有效的 jsonUrl:', entry)
+          }
         }
       }
     } catch (err) {

@@ -507,8 +507,8 @@ public class ReviewServiceImpl implements ReviewService {
             System.out.println("Webhook 保存审查记录到数据库失败: " + e.getMessage());
         }
 
-        // 异步保存索引到日志仓库
-        new Thread(this::saveIndexToRepo).start();
+        // 索引更新由任务完成后的 onTaskComplete 回调负责，此处不调用
+        // 因为此时 logUrl/jsonUrl 还没有值，写入的索引记录不完整
     }
 
     /**
