@@ -33,6 +33,11 @@ public interface ReviewTaskManager {
     void shutdown();
 
     /**
+     * 获取任务的日志 URL
+     */
+    String getLogUrl(String taskId);
+
+    /**
      * 任务状态枚举
      */
     enum TaskStatus {

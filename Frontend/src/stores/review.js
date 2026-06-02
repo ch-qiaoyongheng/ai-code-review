@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { getPullRequests, getPRDetails, getPRChanges, startReview, getReviewStatus, getReviewResult, getReviewHistory, getRepoList, addRepo, deleteRepo, getGitHubFileContent } from '@/api'
+import { getPullRequests, getPRDetails, getPRChanges, startReview, getReviewStatus, getReviewResult, getReviewHistory, getHistoryFromLog, getRepoList, addRepo, deleteRepo, getGitHubFileContent } from '@/api'
 import { setStorage, getStorage, saveHistory, getHistory } from '@/utils/storage'
 
 export const useReviewStore = defineStore('review', () => {
@@ -94,7 +94,7 @@ export const useReviewStore = defineStore('review', () => {
     if (!repoUrl.value || !prNumber.value) return false
 
     try {
-      // 从后端查询历史记录
+      // 先从后端查询历史记录
       const historyResult = await getReviewHistory(repoUrl.value, prNumber.value)
       const historyData = historyResult.data
 
@@ -114,6 +114,21 @@ export const useReviewStore = defineStore('review', () => {
             }
           }
 
+          return true
+        }
+      }
+
+      // 后端没有记录，从日志仓库查询
+      console.log('后端没有历史记录，尝试从日志仓库查询...')
+      const logResult = await getHistoryFromLog(repoUrl.value, prNumber.value)
+      const logData = logResult.data
+
+      if (logData.hasHistory && logData.jsonUrl) {
+        console.log('从日志仓库找到历史记录，jsonUrl:', logData.jsonUrl)
+        const githubData = await loadFromGitHub(logData.jsonUrl)
+        if (githubData) {
+          reviewResult.value = githubData
+          reviewStatus.value = 'completed'
           return true
         }
       }
