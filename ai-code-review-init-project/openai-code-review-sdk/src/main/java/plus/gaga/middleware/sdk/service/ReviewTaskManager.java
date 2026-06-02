@@ -23,6 +23,11 @@ public interface ReviewTaskManager {
     ReviewTask getTask(String taskId);
 
     /**
+     * 获取任务的日志 URL
+     */
+    String getLogUrl(String taskId);
+
+    /**
      * 获取所有任务
      */
     Map<String, ReviewTask> getAllTasks();

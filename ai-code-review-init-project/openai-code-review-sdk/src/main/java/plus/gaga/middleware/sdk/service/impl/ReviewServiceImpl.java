@@ -464,6 +464,14 @@ public class ReviewServiceImpl implements ReviewService {
                     obj.put("repoUrl", parts[0]);
                     obj.put("prNumber", Integer.parseInt(parts[1]));
                     obj.put("taskId", entry.getValue());
+
+                    // 保存 logUrl 和 jsonUrl
+                    String logUrl = taskManager.getLogUrl(entry.getValue());
+                    if (logUrl != null) {
+                        obj.put("logUrl", logUrl);
+                        obj.put("jsonUrl", logUrl.replace(".md", ".json"));
+                    }
+
                     array.add(obj);
                 }
             }
