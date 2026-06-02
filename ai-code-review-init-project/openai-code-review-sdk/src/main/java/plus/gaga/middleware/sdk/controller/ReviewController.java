@@ -185,6 +185,28 @@ public class ReviewController {
     }
 
     /**
+     * 从日志仓库查询历史记录
+     */
+    @PostMapping("/api/review/history-from-log")
+    public Map<String, Object> getHistoryFromLog(@RequestBody Map<String, Object> body) {
+        Map<String, Object> result = new HashMap<>();
+        try {
+            String repoUrl = (String) body.get("repoUrl");
+            int prNumber = (int) body.get("prNumber");
+
+            // 从日志仓库查询
+            Map<String, Object> history = reviewService.getHistoryFromLog(repoUrl, prNumber);
+
+            result.put("code", 200);
+            result.put("data", history);
+        } catch (Exception e) {
+            result.put("code", 500);
+            result.put("message", e.getMessage());
+        }
+        return result;
+    }
+
+    /**
      * 处理 pull_request 事件
      */
     private Map<String, Object> handlePullRequestEvent(String body) {

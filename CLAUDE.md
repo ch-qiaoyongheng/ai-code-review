@@ -79,9 +79,11 @@ AI 代码评审工具，帮助开发者提升 Pull Request 的 Review 效率与�
 
 ## 常用命令
 
+### 后端（Java 8 + Maven）
+
 ```bash
 # 进入项目目录
-cd openai-code-review-240720-xfg-init-project
+cd ai-code-review-project
 
 # 编译项目
 mvn clean compile
@@ -94,6 +96,25 @@ mvn test -pl openai-code-review-sdk
 
 # 跳过测试打包
 mvn clean package -DskipTests
+
+# 启动服务（Spring Boot 模式）
+java -jar openai-code-review-sdk/target/openai-code-review-sdk-1.0.jar --server
+```
+
+### 前端（Node.js 18.18.0）
+
+```bash
+# 进入前端目录
+cd Frontend
+
+# 安装依赖
+npm install
+
+# 启动开发服务器（端口 3001）
+npm run dev
+
+# 构建生产版本
+npm run build
 ```
 
 ## 核心架构
