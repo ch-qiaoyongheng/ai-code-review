@@ -129,11 +129,20 @@ export const useReviewStore = defineStore('review', () => {
       // 后端没有记录，直接从 GitHub 读取 review-index.json
       console.log('后端没有历史记录，直接从 GitHub 日志仓库查询...')
       const indexData = await getGitHubFileContent('Qiao0019', 'openAI-code-review-log', 'review-index.json')
+      console.log('索引数据条数:', indexData?.length)
+      console.log('查询条件 - repoUrl:', repoUrl.value, 'prNumber:', prNumber.value, 'prNumber类型:', typeof prNumber.value)
 
       if (Array.isArray(indexData)) {
+        // 打印前3条索引数据的 repoUrl，方便对比格式
+        indexData.slice(0, 3).forEach((item, i) => {
+          console.log(`索引[${i}] - repoUrl: "${item.repoUrl}", prNumber: ${item.prNumber}, prNumber类型: ${typeof item.prNumber}`)
+        })
+
         const entry = indexData.find(item =>
           item.repoUrl === repoUrl.value && item.prNumber === Number(prNumber.value)
         )
+
+        console.log('匹配结果:', entry)
 
         if (entry) {
           // 优先用 jsonUrl，没有则用 logUrl 推导
