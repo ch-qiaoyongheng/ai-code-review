@@ -137,6 +137,20 @@ export const getReviewHistory = (repoUrl, prNumber) => {
 }
 
 /**
+ * 从日志仓库查询 PR 的评审历史记录
+ * @param {string} repoUrl - 仓库地址
+ * @param {number} prNumber - PR 编号
+ * @returns {Promise} 历史记录
+ */
+export const getHistoryFromLog = (repoUrl, prNumber) => {
+  return request({
+    url: '/review/history-from-log',
+    method: 'post',
+    data: { repoUrl, prNumber }
+  })
+}
+
+/**
  * 获取服务状态
  * @returns {Promise} 服务状态
  */

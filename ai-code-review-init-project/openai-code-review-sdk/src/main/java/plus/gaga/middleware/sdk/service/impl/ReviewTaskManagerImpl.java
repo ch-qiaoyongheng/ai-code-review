@@ -29,6 +29,7 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
 
     private final ExecutorService executor;
     private final Map<String, ReviewTask> taskMap;
+    private final Map<String, String> logUrlMap; // taskId -> logUrl
     private final String codeToken;
 
     @Autowired
@@ -37,7 +38,13 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
     public ReviewTaskManagerImpl(@Value("${review.code-token:}") String codeToken) {
         this.executor = Executors.newFixedThreadPool(3);
         this.taskMap = new ConcurrentHashMap<>();
+        this.logUrlMap = new ConcurrentHashMap<>();
         this.codeToken = codeToken;
+    }
+
+    @Override
+    public String getLogUrl(String taskId) {
+        return logUrlMap.get(taskId);
     }
 
     @Override
@@ -93,6 +100,7 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
 
                     String logUrl = OpenAiCodeReview.writeLogWithJson(codeToken, markdown, jsonData);
                     task.setLogUrl(logUrl);
+                    logUrlMap.put(taskId, logUrl); // 保存 logUrl 到 map
                     System.out.println("日志已保存: " + logUrl);
 
                     // 详细日志：JSON 文件 URL
