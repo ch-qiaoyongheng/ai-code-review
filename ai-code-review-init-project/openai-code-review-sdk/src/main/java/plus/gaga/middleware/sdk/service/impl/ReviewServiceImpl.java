@@ -488,6 +488,29 @@ public class ReviewServiceImpl implements ReviewService {
         return result;
     }
 
+    @Override
+    public void recordReviewTask(String repoUrl, int prNumber, String taskId) {
+        // 保存审查记录到内存
+        String historyKey = buildHistoryKey(repoUrl, prNumber);
+        reviewHistoryMap.put(historyKey, taskId);
+        System.out.println("Webhook 记录审查任务 - repoUrl: " + repoUrl + ", prNumber: " + prNumber + ", taskId: " + taskId);
+
+        // 保存审查记录到数据库
+        try {
+            String[] parts = parseRepoUrl(repoUrl);
+            String owner = parts[0];
+            String repo = parts[1];
+            String prTitle = owner + "/" + repo + " PR #" + prNumber;
+            reviewRecordService.saveRecord(repoUrl, prNumber, prTitle, taskId);
+            System.out.println("Webhook 审查记录已保存到数据库");
+        } catch (Exception e) {
+            System.out.println("Webhook 保存审查记录到数据库失败: " + e.getMessage());
+        }
+
+        // 异步保存索引到日志仓库
+        new Thread(this::saveIndexToRepo).start();
+    }
+
     /**
      * 保存审查索引到日志仓库（通过 GitHub API）
      */

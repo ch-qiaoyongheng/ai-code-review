@@ -37,4 +37,12 @@ public interface ReviewService {
      * @return 是否有历史记录及 jsonUrl
      */
     Map<String, Object> getHistoryFromLog(String repoUrl, int prNumber);
+
+    /**
+     * 记录审查任务（用于 Webhook 触发的场景）
+     * @param repoUrl 仓库地址
+     * @param prNumber PR 编号
+     * @param taskId 任务 ID
+     */
+    void recordReviewTask(String repoUrl, int prNumber, String taskId);
 }

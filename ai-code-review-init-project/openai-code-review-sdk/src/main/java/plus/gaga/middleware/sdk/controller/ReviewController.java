@@ -241,6 +241,10 @@ public class ReviewController {
         // 提交任务
         String taskId = taskManager.submitTask(repoOwner, repoName, prNumber, contextCollector, analyzer);
 
+        // 记录审查任务到内存和数据库
+        String repoUrl = "https://github.com/" + repoOwner + "/" + repoName;
+        reviewService.recordReviewTask(repoUrl, prNumber, taskId);
+
         result.put("message", "Review task submitted");
         result.put("taskId", taskId);
         return result;
