@@ -451,6 +451,37 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     /**
+     * 从日志仓库获取历史记录（用于前端查询）
+     */
+    public Map<String, Object> getHistoryFromLog(String repoUrl, int prNumber) {
+        Map<String, Object> result = new LinkedHashMap<>();
+
+        try {
+            GitHubApiClient client = new GitHubApiClient(codeToken);
+            String content = client.getFileContent("Qiao0019", "openAI-code-review-log", INDEX_FILE);
+
+            if (content != null && !content.isEmpty()) {
+                JSONArray array = JSON.parseArray(content);
+                for (int i = 0; i < array.size(); i++) {
+                    JSONObject obj = array.getJSONObject(i);
+                    if (repoUrl.equals(obj.getString("repoUrl")) && prNumber == obj.getIntValue("prNumber")) {
+                        result.put("hasHistory", true);
+                        result.put("taskId", obj.getString("taskId"));
+                        result.put("jsonUrl", obj.getString("jsonUrl"));
+                        result.put("logUrl", obj.getString("logUrl"));
+                        return result;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("从日志仓库查询历史记录失败: " + e.getMessage());
+        }
+
+        result.put("hasHistory", false);
+        return result;
+    }
+
+    /**
      * 保存审查索引到日志仓库（通过 GitHub API）
      */
     private void saveIndexToRepo() {
@@ -464,6 +495,14 @@ public class ReviewServiceImpl implements ReviewService {
                     obj.put("repoUrl", parts[0]);
                     obj.put("prNumber", Integer.parseInt(parts[1]));
                     obj.put("taskId", entry.getValue());
+
+                    // 保存 logUrl 和 jsonUrl
+                    String logUrl = taskManager.getLogUrl(entry.getValue());
+                    if (logUrl != null) {
+                        obj.put("logUrl", logUrl);
+                        obj.put("jsonUrl", logUrl.replace(".md", ".json"));
+                    }
+
                     array.add(obj);
                 }
             }

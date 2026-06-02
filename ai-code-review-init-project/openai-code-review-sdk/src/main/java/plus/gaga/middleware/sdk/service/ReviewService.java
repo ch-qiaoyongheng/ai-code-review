@@ -29,4 +29,12 @@ public interface ReviewService {
      * @return 是否有历史记录及 taskId
      */
     Map<String, Object> getReviewHistory(String repoUrl, int prNumber);
+
+    /**
+     * 从日志仓库查询历史记录
+     * @param repoUrl 仓库地址
+     * @param prNumber PR 编号
+     * @return 是否有历史记录及 jsonUrl
+     */
+    Map<String, Object> getHistoryFromLog(String repoUrl, int prNumber);
 }

@@ -301,37 +301,47 @@ ZHIPU_API_KEY_SECRET=xxxxxxxxxxxxxxxx.xxxxxxxxxxxxxxxx
 
 ```
 ai-code-review-init-project/
-├── openai-code-review-sdk/          # 核心 SDK 模块
+├── openai-code-review-sdk/                    # 核心 SDK 模块
 │   ├── src/main/java/plus/gaga/middleware/sdk/
-│   │   ├── OpenAiCodeReview.java    # 主类（双模式：命令行/服务）
-│   │   ├── analyzer/                # AI 分析引擎
-│   │   │   ├── HierarchicalAnalyzer.java
-│   │   │   ├── AiClient.java
-│   │   │   └── model/
-│   │   ├── context/                 # 上下文收集
-│   │   │   ├── ContextCollector.java
-│   │   │   └── FileContext.java
-│   │   ├── controller/              # 控制器层
-│   │   │   ├── ReviewController.java
-│   │   │   ├── PRController.java
-│   │   │   └── RepoController.java
-│   │   ├── service/                 # 业务逻辑层
-│   │   │   ├── ReviewService.java
-│   │   │   ├── PRService.java
-│   │   │   ├── RepoService.java
-│   │   │   └── impl/
-│   │   ├── mapper/                  # 数据访问层
-│   │   │   ├── ReviewRecordMapper.java
-│   │   │   └── GithubRepoMapper.java
-│   │   ├── domain/                  # 数据模型
-│   │   │   ├── entity/
-│   │   │   └── model/
-│   │   ├── github/                  # GitHub API 集成
-│   │   ├── config/                  # 配置类
-│   │   └── types/                   # 工具类
+│   │   ├── OpenAiCodeReview.java              # 主类（双模式：命令行/服务）
+│   │   ├── analyzer/                          # AI 分析引擎
+│   │   │   ├── AiClient.java                  # AI 客户端
+│   │   │   ├── ChangeSummarizer.java          # 变更总结
+│   │   │   ├── CodeAnalyzer.java              # 代码分析器
+│   │   │   ├── HierarchicalAnalyzer.java      # 分层分析器
+│   │   │   ├── RiskDetector.java              # 风险检测
+│   │   │   ├── ReviewSuggester.java           # 建议生成
+│   │   │   └── model/                         # 分析模型
+│   │   ├── controller/                        # 控制器层
+│   │   │   ├── PRController.java              # PR 相关接口
+│   │   │   ├── RepoController.java            # 仓库管理接口
+│   │   │   └── ReviewController.java          # 审查相关接口
+│   │   ├── service/                           # 业务逻辑层
+│   │   │   ├── PRService.java                 # PR 服务接口
+│   │   │   ├── RepoService.java               # 仓库服务接口
+│   │   │   ├── ReviewRecordService.java       # 审查记录服务接口
+│   │   │   ├── ReviewService.java             # 审查服务接口
+│   │   │   ├── ReviewTaskManager.java         # 任务管理接口
+│   │   │   └── impl/                          # 服务实现类
+│   │   ├── mapper/                            # 数据访问层
+│   │   │   ├── GithubRepoMapper.java
+│   │   │   └── ReviewRecordMapper.java
+│   │   ├── domain/                            # 数据模型
+│   │   │   ├── context/                       # 上下文收集
+│   │   │   ├── entity/                        # 实体类
+│   │   │   ├── github/                        # GitHub API 集成
+│   │   │   └── model/                         # 业务模型
+│   │   ├── config/                            # 配置类
+│   │   │   ├── MyBatisConfig.java
+│   │   │   └── WebConfig.java
+│   │   └── utils/                             # 工具类
+│   │       ├── BearerTokenUtils.java
+│   │       └── WXAccessTokenUtils.java
 │   └── src/main/resources/
 │       └── application.yml
-└── openai-code-review-test/         # 测试模块
+├── sql/                                       # 数据库脚本
+│   └── init.sql
+└── openai-code-review-test/                   # 测试模块
 ```
 
 ### 前端结构
