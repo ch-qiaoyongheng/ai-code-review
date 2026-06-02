@@ -30,7 +30,9 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
     private final ExecutorService executor;
     private final Map<String, ReviewTask> taskMap;
     private final Map<String, String> logUrlMap; // taskId -> logUrl
+    private final Map<String, String> jsonUrlMap; // taskId -> jsonUrl
     private final String codeToken;
+    private Runnable onTaskComplete;
 
     @Autowired
     private ReviewRecordService reviewRecordService;
@@ -39,12 +41,23 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
         this.executor = Executors.newFixedThreadPool(3);
         this.taskMap = new ConcurrentHashMap<>();
         this.logUrlMap = new ConcurrentHashMap<>();
+        this.jsonUrlMap = new ConcurrentHashMap<>();
         this.codeToken = codeToken;
     }
 
     @Override
     public String getLogUrl(String taskId) {
         return logUrlMap.get(taskId);
+    }
+
+    @Override
+    public String getJsonUrl(String taskId) {
+        return jsonUrlMap.get(taskId);
+    }
+
+    @Override
+    public void setOnTaskComplete(Runnable callback) {
+        this.onTaskComplete = callback;
     }
 
     @Override
@@ -99,14 +112,22 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
                     }
 
                     String logUrl = OpenAiCodeReview.writeLogWithJson(codeToken, markdown, jsonData);
-                    task.setLogUrl(logUrl);
-                    logUrlMap.put(taskId, logUrl); // 保存 logUrl 到 map
-                    System.out.println("日志已保存: " + logUrl);
+                    String jsonUrl = logUrl != null ? logUrl.replace(".md", ".json") : null;
 
-                    // 详细日志：JSON 文件 URL
-                    if (logUrl != null) {
-                        String jsonUrl = logUrl.replace(".md", ".json");
-                        System.out.println("JSON 文件 URL: " + jsonUrl);
+                    task.setLogUrl(logUrl);
+                    task.setJsonUrl(jsonUrl);
+                    logUrlMap.put(taskId, logUrl); // 保存 logUrl 到 map
+                    jsonUrlMap.put(taskId, jsonUrl); // 保存 jsonUrl 到 map
+                    System.out.println("日志已保存: " + logUrl);
+                    System.out.println("JSON 文件 URL: " + jsonUrl);
+
+                    // 触发回调，更新 review-index.json
+                    if (onTaskComplete != null) {
+                        try {
+                            onTaskComplete.run();
+                        } catch (Exception ex) {
+                            System.err.println("任务完成回调失败: " + ex.getMessage());
+                        }
                     }
 
                     // 推送微信通知
