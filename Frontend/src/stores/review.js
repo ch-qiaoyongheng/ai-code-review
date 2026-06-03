@@ -133,16 +133,15 @@ export const useReviewStore = defineStore('review', () => {
       console.log('查询条件 - repoUrl:', repoUrl.value, 'prNumber:', prNumber.value, 'prNumber类型:', typeof prNumber.value)
 
       if (Array.isArray(indexData)) {
-        // 打印前3条索引数据的 repoUrl，方便对比格式
-        indexData.slice(0, 3).forEach((item, i) => {
-          console.log(`索引[${i}] - repoUrl: "${item.repoUrl}", prNumber: ${item.prNumber}, prNumber类型: ${typeof item.prNumber}`)
-        })
-
-        const entry = indexData.find(item =>
+        // 找到所有匹配的记录，优先选择有 jsonUrl 的
+        const entries = indexData.filter(item =>
           item.repoUrl === repoUrl.value && item.prNumber === Number(prNumber.value)
         )
 
-        console.log('匹配结果:', entry)
+        // 优先选择有 jsonUrl 的记录
+        const entry = entries.find(item => item.jsonUrl) || entries[0]
+
+        console.log('匹配到', entries.length, '条记录，使用:', entry)
 
         if (entry) {
           // 优先用 jsonUrl，没有则用 logUrl 推导
