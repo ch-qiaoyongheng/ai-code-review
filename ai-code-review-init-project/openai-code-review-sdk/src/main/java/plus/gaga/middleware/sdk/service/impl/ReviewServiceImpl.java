@@ -17,6 +17,7 @@ import plus.gaga.middleware.sdk.domain.github.GitHubApiClient;
 import plus.gaga.middleware.sdk.service.ReviewRecordService;
 import plus.gaga.middleware.sdk.service.ReviewService;
 import plus.gaga.middleware.sdk.service.ReviewTaskManager;
+import plus.gaga.middleware.sdk.utils.DistributedLockUtil;
 
 import javax.annotation.PostConstruct;
 import java.io.*;
@@ -35,6 +36,9 @@ public class ReviewServiceImpl implements ReviewService {
 
     @Autowired
     private ReviewRecordService reviewRecordService;
+
+    @Autowired
+    private DistributedLockUtil distributedLockUtil;
 
     @Value("${review.zhipu-api-key:}")
     private String zhipuApiKey;
@@ -515,44 +519,46 @@ public class ReviewServiceImpl implements ReviewService {
      * 保存审查索引到日志仓库（通过 GitHub API）
      */
     private void saveIndexToRepo() {
-        try {
-            // 构建索引数据
-            JSONArray array = new JSONArray();
-            for (Map.Entry<String, String> entry : reviewHistoryMap.entrySet()) {
-                String[] parts = entry.getKey().split("#");
-                if (parts.length == 2) {
-                    JSONObject obj = new JSONObject();
-                    obj.put("repoUrl", parts[0]);
-                    obj.put("prNumber", Integer.parseInt(parts[1]));
-                    obj.put("taskId", entry.getValue());
+        distributedLockUtil.executeWithLock("review-index-lock", () -> {
+            try {
+                // 构建索引数据
+                JSONArray array = new JSONArray();
+                for (Map.Entry<String, String> entry : reviewHistoryMap.entrySet()) {
+                    String[] parts = entry.getKey().split("#");
+                    if (parts.length == 2) {
+                        JSONObject obj = new JSONObject();
+                        obj.put("repoUrl", parts[0]);
+                        obj.put("prNumber", Integer.parseInt(parts[1]));
+                        obj.put("taskId", entry.getValue());
 
-                    // 保存 logUrl 和 jsonUrl
-                    String logUrl = taskManager.getLogUrl(entry.getValue());
-                    String jsonUrl = taskManager.getJsonUrl(entry.getValue());
-                    System.out.println("索引更新 - taskId: " + entry.getValue() + ", logUrl: " + logUrl + ", jsonUrl: " + jsonUrl);
+                        // 保存 logUrl 和 jsonUrl
+                        String logUrl = taskManager.getLogUrl(entry.getValue());
+                        String jsonUrl = taskManager.getJsonUrl(entry.getValue());
+                        System.out.println("索引更新 - taskId: " + entry.getValue() + ", logUrl: " + logUrl + ", jsonUrl: " + jsonUrl);
 
-                    if (logUrl != null) {
-                        obj.put("logUrl", logUrl);
+                        if (logUrl != null) {
+                            obj.put("logUrl", logUrl);
+                        }
+                        if (jsonUrl != null) {
+                            obj.put("jsonUrl", jsonUrl);
+                        }
+
+                        array.add(obj);
                     }
-                    if (jsonUrl != null) {
-                        obj.put("jsonUrl", jsonUrl);
-                    }
-
-                    array.add(obj);
                 }
+
+                GitHubApiClient client = new GitHubApiClient(codeToken);
+                client.createOrUpdateFile(
+                        "Qiao0019", "openAI-code-review-log", INDEX_FILE,
+                        array.toJSONString(),
+                        "Update review index"
+                );
+
+                System.out.println("审查索引已保存到日志仓库，共 " + array.size() + " 条记录");
+            } catch (Exception e) {
+                System.out.println("保存审查索引失败: " + e.getMessage());
             }
-
-            GitHubApiClient client = new GitHubApiClient(codeToken);
-            client.createOrUpdateFile(
-                    "Qiao0019", "openAI-code-review-log", INDEX_FILE,
-                    array.toJSONString(),
-                    "Update review index"
-            );
-
-            System.out.println("审查索引已保存到日志仓库，共 " + array.size() + " 条记录");
-        } catch (Exception e) {
-            System.out.println("保存审查索引失败: " + e.getMessage());
-        }
+        });
     }
 
     /**
