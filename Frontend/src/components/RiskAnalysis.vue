@@ -6,11 +6,14 @@ import {
   NIcon,
   NTag,
   NSpace,
+  NButton,
+  NTooltip,
   NEmpty,
   NCollapse,
   NCollapseItem,
   NDescriptions,
-  NDescriptionsItem
+  NDescriptionsItem,
+  useMessage
 } from 'naive-ui'
 import {
   ShieldCheckmarkOutline,
@@ -18,7 +21,8 @@ import {
   AlertCircleOutline,
   InformationCircleOutline,
   LocationOutline,
-  BugOutline
+  BugOutline,
+  CopyOutline
 } from '@vicons/ionicons5'
 import MarkdownRenderer from './MarkdownRenderer.vue'
 
@@ -28,6 +32,35 @@ const props = defineProps({
     default: () => []
   }
 })
+
+const message = useMessage()
+
+// 复制全部风险
+const copyAllRisks = () => {
+  if (props.data.length === 0) {
+    message.warning('暂无风险内容可复制')
+    return
+  }
+
+  const levelMap = { high: '高风险', medium: '中风险', low: '低风险' }
+  const lines = ['# 风险分析报告\n']
+
+  props.data.forEach((risk, index) => {
+    const level = levelMap[risk.level?.toLowerCase()] || '未知'
+    lines.push(`## ${index + 1}. ${risk.title || '未命名风险'} [${level}]`)
+    if (risk.location) lines.push(`**位置：** ${risk.location}`)
+    if (risk.impact) lines.push(`**影响范围：** ${risk.impact}`)
+    lines.push(`\n${risk.description || ''}`)
+    if (risk.suggestion) lines.push(`\n**建议：** ${risk.suggestion}`)
+    lines.push('')
+  })
+
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    message.success('已复制全部风险内容')
+  }).catch(() => {
+    message.error('复制失败')
+  })
+}
 
 // 按风险等级分组
 const risksByLevel = computed(() => {
@@ -102,6 +135,18 @@ const lowRisks = computed(() => risksByLevel.value.low.length)
   <div class="risk-analysis">
     <!-- 风险统计 -->
     <NCard title="风险统计" class="stats-card">
+      <template #header-extra>
+        <NTooltip trigger="hover">
+          <template #trigger>
+            <NButton size="small" quaternary @click="copyAllRisks">
+              <template #icon>
+                <NIcon><CopyOutline /></NIcon>
+              </template>
+            </NButton>
+          </template>
+          复制全部风险
+        </NTooltip>
+      </template>
       <div class="risk-stats">
         <div class="stat-item high" v-if="highRisks > 0">
           <NIcon><AlertCircleOutline /></NIcon>

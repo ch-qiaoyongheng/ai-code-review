@@ -138,6 +138,35 @@ const copySuggestion = (suggestion) => {
   })
 }
 
+// 复制全部建议
+const copyAllSuggestions = () => {
+  if (props.data.length === 0) {
+    message.warning('暂无建议内容可复制')
+    return
+  }
+
+  const priorityMap = { high: '高优先级', medium: '中优先级', low: '低优先级' }
+  const categoryMap = { performance: '性能', security: '安全', readability: '可读性', maintainability: '可维护性' }
+  const lines = ['# 改进建议报告\n']
+
+  props.data.forEach((suggestion, index) => {
+    const priority = priorityMap[suggestion.priority?.toLowerCase()] || '普通'
+    const category = categoryMap[suggestion.category?.toLowerCase()] || suggestion.category || '其他'
+    lines.push(`## ${index + 1}. ${suggestion.title || '未命名建议'} [${priority}] [${category}]`)
+    if (suggestion.file) lines.push(`**文件：** ${suggestion.file}`)
+    if (suggestion.location) lines.push(`**位置：** ${suggestion.location}`)
+    lines.push(`\n${suggestion.description || ''}`)
+    if (suggestion.suggestion) lines.push(`\n**改进建议：** ${suggestion.suggestion}`)
+    lines.push('')
+  })
+
+  navigator.clipboard.writeText(lines.join('\n')).then(() => {
+    message.success('已复制全部建议内容')
+  }).catch(() => {
+    message.error('复制失败')
+  })
+}
+
 // 标记为已解决
 const markResolved = (index) => {
   if (resolvedSuggestions.value.has(index)) {
@@ -170,6 +199,18 @@ const getSuggestionStatus = (index) => {
   <div class="improvement-suggestions">
     <!-- 统计信息 -->
     <NCard title="建议统计" class="stats-card">
+      <template #header-extra>
+        <NTooltip trigger="hover">
+          <template #trigger>
+            <NButton size="small" quaternary @click="copyAllSuggestions">
+              <template #icon>
+                <NIcon><CopyOutline /></NIcon>
+              </template>
+            </NButton>
+          </template>
+          复制全部建议
+        </NTooltip>
+      </template>
       <div class="suggestion-stats">
         <div class="stat-item">
           <NIcon><BulbOutline /></NIcon>
