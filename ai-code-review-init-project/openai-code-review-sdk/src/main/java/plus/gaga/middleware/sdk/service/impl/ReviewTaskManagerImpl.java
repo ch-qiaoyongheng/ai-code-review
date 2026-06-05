@@ -13,6 +13,7 @@ import plus.gaga.middleware.sdk.domain.context.FileContext;
 import plus.gaga.middleware.sdk.domain.model.Message;
 import plus.gaga.middleware.sdk.service.ReviewRecordService;
 import plus.gaga.middleware.sdk.service.ReviewTaskManager;
+import plus.gaga.middleware.sdk.service.WeChatConfigService;
 import plus.gaga.middleware.sdk.utils.WXAccessTokenUtils;
 
 import javax.annotation.PreDestroy;
@@ -36,6 +37,9 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
 
     @Autowired
     private ReviewRecordService reviewRecordService;
+
+    @Autowired
+    private WeChatConfigService weChatConfigService;
 
     public ReviewTaskManagerImpl(@Value("${review.code-token:}") String codeToken) {
         this.executor = Executors.newFixedThreadPool(3);
@@ -184,17 +188,18 @@ public class ReviewTaskManagerImpl implements ReviewTaskManager {
      * 推送微信模板消息通知
      */
     private void pushMessage(String projectName, String logUrl) {
-        String accessToken = WXAccessTokenUtils.getAccessToken();
+        String accessToken = WXAccessTokenUtils.getAccessToken(weChatConfigService.getAppId(), weChatConfigService.getSecret());
         if (accessToken == null) {
             System.err.println("获取微信 access_token 失败，跳过推送");
             return;
         }
 
         Message message = new Message();
+        message.setTouser(weChatConfigService.getToUser());
+        message.setTemplate_id(weChatConfigService.getTemplateId());
         message.put("project", projectName);
         message.put("review", logUrl);
         message.setUrl(logUrl);
-        message.setTemplate_id("BJTJ2kPjcAjXq1gTTQfxnlD0iQW76qmHUEP2A3sTVeo");
 
         String url = String.format("https://api.weixin.qq.com/cgi-bin/message/template/send?access_token=%s", accessToken);
         try {

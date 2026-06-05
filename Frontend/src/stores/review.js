@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { getPullRequests, getPRDetails, getPRChanges, startReview, getReviewStatus, getReviewResult, getReviewHistory, getHistoryFromLog, getRepoList, addRepo, deleteRepo, getGitHubFileContent } from '@/api'
+import { getPullRequests, getPRDetails, getPRChanges, startReview, getReviewStatus, getReviewResult, getReviewHistory, getHistoryFromLog, getRepoList, addRepo, deleteRepo, getGitHubFileContent, getWechatConfig, saveWechatConfigToServer } from '@/api'
 import { setStorage, getStorage, saveHistory, getHistory } from '@/utils/storage'
 
 export const useReviewStore = defineStore('review', () => {
@@ -438,9 +438,28 @@ export const useReviewStore = defineStore('review', () => {
   }
 
   // 保存微信公众号配置
-  const saveWechatConfig = (config) => {
+  const saveWechatConfig = async (config) => {
     wechatConfig.value = config
     setStorage('wechatConfig', config)
+    // 同步到后端
+    try {
+      await saveWechatConfigToServer(config)
+    } catch (err) {
+      console.log('同步微信配置到后端失败:', err)
+    }
+  }
+
+  // 从后端加载微信公众号配置
+  const loadWechatConfig = async () => {
+    try {
+      const result = await getWechatConfig()
+      if (result.code === 200 && result.data) {
+        wechatConfig.value = result.data
+        setStorage('wechatConfig', result.data)
+      }
+    } catch (err) {
+      console.log('加载微信配置失败:', err)
+    }
   }
 
   // 加载代码变更
@@ -517,6 +536,7 @@ export const useReviewStore = defineStore('review', () => {
     addNewRepo,
     removeRepo,
     saveWechatConfig,
+    loadWechatConfig,
     loadCodeChanges
   }
 })

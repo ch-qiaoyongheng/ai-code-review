@@ -187,3 +187,27 @@ export const deleteRepo = (id) => {
     method: 'delete'
   })
 }
+
+/**
+ * 获取微信公众号配置
+ * @returns {Promise} 配置信息
+ */
+export const getWechatConfig = () => {
+  return request({
+    url: '/config/wechat',
+    method: 'get'
+  })
+}
+
+/**
+ * 保存微信公众号配置
+ * @param {object} config - 配置信息
+ * @returns {Promise} 保存结果
+ */
+export const saveWechatConfigToServer = (config) => {
+  return request({
+    url: '/config/wechat',
+    method: 'post',
+    data: config
+  })
+}

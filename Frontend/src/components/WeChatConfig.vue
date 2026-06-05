@@ -30,40 +30,42 @@ const formData = ref({
 const applying = ref(false)
 const confirming = ref(false)
 
-// 从 store 加载已保存的配置
-onMounted(() => {
+// 从 store 加载已保存的配置，并从后端同步
+onMounted(async () => {
   const config = reviewStore.wechatConfig
   if (config) {
     formData.value = { ...config }
   }
+  // 从后端加载最新配置
+  await reviewStore.loadWechatConfig()
+  const latestConfig = reviewStore.wechatConfig
+  if (latestConfig) {
+    formData.value = { ...latestConfig }
+  }
 })
 
 // 应用配置（保存但不关闭）
-const handleApply = () => {
+const handleApply = async () => {
   if (!formData.value.appId || !formData.value.secret) {
     message.warning('请填写 APPID 和 SECRET')
     return
   }
   applying.value = true
-  setTimeout(() => {
-    reviewStore.saveWechatConfig({ ...formData.value })
-    message.success('配置已应用')
-    applying.value = false
-  }, 300)
+  await reviewStore.saveWechatConfig({ ...formData.value })
+  message.success('配置已应用')
+  applying.value = false
 }
 
 // 确认配置（保存并提示完成）
-const handleConfirm = () => {
+const handleConfirm = async () => {
   if (!formData.value.appId || !formData.value.secret) {
     message.warning('请填写 APPID 和 SECRET')
     return
   }
   confirming.value = true
-  setTimeout(() => {
-    reviewStore.saveWechatConfig({ ...formData.value })
-    message.success('微信公众号配置完成')
-    confirming.value = false
-  }, 300)
+  await reviewStore.saveWechatConfig({ ...formData.value })
+  message.success('微信公众号配置完成')
+  confirming.value = false
 }
 </script>
 
