@@ -173,41 +173,45 @@ export const useReviewStore = defineStore('review', () => {
     return false
   }
 
-  // 启动进度动画
+  // 启动进度动画（三段式，匹配实际 API 耗时）
   const startProgressAnimation = () => {
-    // 清除之前的定时器
     if (progressTimer) {
       clearInterval(progressTimer)
     }
 
-    // 状态文案列表
-    const statusTexts = [
-      '正在生成变更总结...',
-      '正在进行风险分析...',
-      '正在生成改进建议...'
+    // 三段配置：每段 33%，不同速度
+    const segments = [
+      { end: 33,  duration: 7000,  text: '正在进行变更总结' },
+      { end: 66,  duration: 14000, text: '正在进行风险分析' },
+      { end: 100, duration: 17000, text: '正在生成改进建议' }
     ]
 
-    let currentIndex = 0
-    progress.value = 1
-    currentStatusText.value = statusTexts[0]
-
-    // 总时长 4 分钟 = 240 秒，从 1 到 100 需要 99 步
-    // 每步间隔 = 240000ms / 99 ≈ 2424ms
-    const totalDuration = 240000 // 4 分钟
-    const steps = 99
-    const interval = totalDuration / steps
+    let currentSegment = 0
+    let segStart = 0
+    let segStartTime = Date.now()
+    progress.value = 0
+    currentStatusText.value = segments[0].text
 
     progressTimer = setInterval(() => {
-      if (progress.value < 99) {
-        progress.value++
-        // 每 33 步切换一次状态文案（约 80 秒切换一次）
-        const newIndex = Math.floor(progress.value / 33)
-        if (newIndex !== currentIndex && newIndex < statusTexts.length) {
-          currentIndex = newIndex
-          currentStatusText.value = statusTexts[currentIndex]
+      if (currentSegment >= segments.length) {
+        clearInterval(progressTimer)
+        return
+      }
+
+      const seg = segments[currentSegment]
+      const elapsed = Date.now() - segStartTime
+      const ratio = Math.min(elapsed / seg.duration, 1)
+      progress.value = Math.round(segStart + (seg.end - segStart) * ratio)
+
+      if (progress.value >= seg.end) {
+        currentSegment++
+        if (currentSegment < segments.length) {
+          segStart = seg.end
+          segStartTime = Date.now()
+          currentStatusText.value = segments[currentSegment].text
         }
       }
-    }, interval)
+    }, 100)
   }
 
   // 停止进度动画

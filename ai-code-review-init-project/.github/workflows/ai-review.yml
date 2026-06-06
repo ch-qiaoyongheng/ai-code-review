@@ -17,22 +17,24 @@ jobs:
   ai-review:
     runs-on: ubuntu-latest
 
-    services:
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     env:
       # ⚠️ 修改为你的代码审查工具仓库地址
       REVIEW_TOOL_REPO: https://gitee.com/qiao-yongheng/ai-code-review.git
 
     steps:
+      - name: Start Redis
+        run: |
+          docker run -d --name redis -p 6379:6379 redis:7-alpine
+          echo "Waiting for Redis to be ready..."
+          for i in $(seq 1 30); do
+            if docker exec redis redis-cli ping 2>/dev/null | grep -q PONG; then
+              echo "Redis is ready"
+              break
+            fi
+            echo "Redis not ready, retrying... ($i/30)"
+            sleep 1
+          done
+
       - name: Clone code review tool from Gitee
         run: git clone --depth 1 ${{ env.REVIEW_TOOL_REPO }} review-tool
 

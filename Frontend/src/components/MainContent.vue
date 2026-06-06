@@ -6,7 +6,6 @@ import {
   NTabPane,
   NButton,
   NIcon,
-  NProgress,
   NSpin,
   NAlert,
   NSpace,
@@ -60,17 +59,12 @@ watch(
             <NSpin size="large" />
           </div>
           <div class="analyzing-info">
-            <h3 class="analyzing-title">{{ reviewStore.currentStatusText || '正在分析中...' }}</h3>
-            <p class="analyzing-subtitle" v-if="reviewStore.currentFile">
-              当前处理: {{ reviewStore.currentFile }}
-            </p>
-            <NProgress
-              type="line"
-              :percentage="reviewStore.progress"
-              :show-indicator="true"
-              :border-radius="4"
-              class="progress-bar"
-            />
+            <p class="progress-label">{{ reviewStore.currentStatusText || '正在分析中...' }}</p>
+            <div class="progress-track">
+              <div class="progress-fill" :style="{ width: reviewStore.progress + '%' }"></div>
+              <div class="progress-divider" style="left: 33.3%"></div>
+              <div class="progress-divider" style="left: 66.6%"></div>
+            </div>
           </div>
         </div>
         <div class="analyzing-animation">
@@ -274,8 +268,36 @@ watch(
   font-family: $font-code;
 }
 
-.progress-bar {
-  width: 100%;
+.progress-label {
+  font-size: 14px;
+  color: $text-primary;
+  font-weight: 500;
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.progress-track {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #3b82f6, #60a5fa);
+  transition: width 0.15s linear;
+}
+
+.progress-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.15);
+  z-index: 2;
 }
 
 .analyzing-animation {
