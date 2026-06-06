@@ -4,6 +4,7 @@ import com.alibaba.fastjson2.JSON;
 import plus.gaga.middleware.sdk.analyzer.model.*;
 
 import java.util.List;
+import java.util.concurrent.*;
 
 /**
  * 代码分析器 - 核心协调器，协调各个分析模块
@@ -15,6 +16,13 @@ public class CodeAnalyzer {
     private final RiskDetector riskDetector;
     private final ReviewSuggester reviewSuggester;
 
+    // 专用线程池，避免使用 ForkJoinPool.commonPool()
+    private static final ExecutorService EXECUTOR = new ThreadPoolExecutor(
+            6, 12, 60L, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(50),
+            new ThreadPoolExecutor.CallerRunsPolicy()
+    );
+
     public CodeAnalyzer(String apiKeySecret) {
         this.aiClient = new AiClient(apiKeySecret);
         this.changeSummarizer = new ChangeSummarizer(aiClient);
@@ -22,42 +30,73 @@ public class CodeAnalyzer {
         this.reviewSuggester = new ReviewSuggester(aiClient);
     }
 
-    /**
-     * 执行完整的代码分析
-     *
-     * @param prUrl      PR 地址
-     * @param prTitle    PR 标题
-     * @param prAuthor   PR 作者
-     * @param prContext  PR 上下文信息
-     * @param diffContent 代码 diff 内容
-     * @return 分析结果
-     */
     public CodeAnalysisResult analyze(String prUrl, String prTitle, String prAuthor,
                                        String prContext, String diffContent) throws Exception {
         long startTime = System.currentTimeMillis();
+        System.out.println("[AI] 开始智能分析（CompletableFuture 并行），输入长度: " + diffContent.length() + " 字符");
 
-        System.out.println("开始智能分析...");
-        System.out.println("1/3 生成变更总结...");
-        ChangeSummary changeSummary = changeSummarizer.summarize(prContext, diffContent);
+        // 三个独立任务并行提交
+        CompletableFuture<ChangeSummary> summaryFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                long t = System.currentTimeMillis();
+                System.out.println("[AI] 变更总结 API 调用开始...");
+                ChangeSummary result = changeSummarizer.summarize(prContext, diffContent);
+                System.out.println("[AI] 变更总结 API 调用完成，耗时: " + (System.currentTimeMillis() - t) + "ms");
+                return result;
+            } catch (Exception e) {
+                throw new CompletionException(e);
+            }
+        }, EXECUTOR);
 
-        System.out.println("2/3 检测风险...");
-        List<RiskItem> risks = riskDetector.detect(prContext, diffContent);
+        CompletableFuture<List<RiskItem>> riskFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                long t = System.currentTimeMillis();
+                System.out.println("[AI] 风险检测 API 调用开始...");
+                List<RiskItem> result = riskDetector.detect(prContext, diffContent);
+                System.out.println("[AI] 风险检测 API 调用完成，耗时: " + (System.currentTimeMillis() - t) + "ms");
+                return result;
+            } catch (Exception e) {
+                throw new CompletionException(e);
+            }
+        }, EXECUTOR);
 
-        System.out.println("3/3 生成建议...");
-        List<ReviewSuggestion> suggestions = reviewSuggester.suggest(prContext, diffContent);
+        CompletableFuture<List<ReviewSuggestion>> suggestFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                long t = System.currentTimeMillis();
+                System.out.println("[AI] 生成建议 API 调用开始...");
+                List<ReviewSuggestion> result = reviewSuggester.suggest(prContext, diffContent);
+                System.out.println("[AI] 生成建议 API 调用完成，耗时: " + (System.currentTimeMillis() - t) + "ms");
+                return result;
+            } catch (Exception e) {
+                throw new CompletionException(e);
+            }
+        }, EXECUTOR);
+
+        // 等待全部完成，统一异常处理
+        try {
+            CompletableFuture.allOf(summaryFuture, riskFuture, suggestFuture)
+                    .get(120, TimeUnit.SECONDS);
+        } catch (TimeoutException e) {
+            throw new RuntimeException("AI 分析超时（120秒）", e);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException) {
+                throw (RuntimeException) cause;
+            }
+            throw new RuntimeException("AI 分析失败", cause);
+        }
 
         long endTime = System.currentTimeMillis();
+        System.out.println("[AI] 三项分析全部完成，总耗时: " + (endTime - startTime) + "ms（取最慢的 API 调用）");
 
         CodeAnalysisResult result = new CodeAnalysisResult();
         result.setPrUrl(prUrl);
         result.setPrTitle(prTitle);
         result.setPrAuthor(prAuthor);
-        result.setChangeSummary(changeSummary);
-        result.setRisks(risks);
-        result.setSuggestions(suggestions);
+        result.setChangeSummary(summaryFuture.get());
+        result.setRisks(riskFuture.get());
+        result.setSuggestions(suggestFuture.get());
         result.setAnalysisTime(endTime - startTime);
-
-        System.out.println("智能分析完成，耗时: " + (endTime - startTime) + "ms");
         return result;
     }
 
